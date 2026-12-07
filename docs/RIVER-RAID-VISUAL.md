@@ -67,3 +67,6 @@ The owner explicitly closed R1 after the V01–V14 concept discussion and approv
 - V09: size the island so both intended routes are genuinely traversable with clearance and approach/rejoin time; never draw a false playable branch. Validate against the R3 solver and physical input.
 - Include an enemy aircraft moving horizontally across the river; render silhouette/orientation aligned to horizontal motion. Do not omit it in the asset inventory.
 - Keep the approved display name RIVER RΛID, no third-party marks or decorative legal symbols. The exact art, sizes and numerical balance remain subject to R4 and gameplay testing.
+
+## Owner decision — review disposition (2026-12-07)
+Keep the deliberately selected RIVER RΛID name (U+039B). The visual resemblance to A is intentional, not a defect. HUD uses coherent PT-BR (PONTOS, VIDAS, COMB.) and EN (SCORE, LIVES, FUEL); world FUEL station lettering is intentional in both locales. Preserve the fixed 360×640 competitive viewport and original sparse art direction. Legal clearance is separate.
