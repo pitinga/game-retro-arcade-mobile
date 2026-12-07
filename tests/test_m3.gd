@@ -2,6 +2,8 @@ extends SceneTree
 const River=preload("res://games/river-shooter/model.gd")
 const Rally=preload("res://games/endurance-racing/model.gd")
 const Session=preload("res://core/session.gd")
+const Host=preload("res://core/session_host.gd")
+const Layout=preload("res://core/layout.gd")
 var failures: int=0
 var rng:=RandomNumberGenerator.new()
 func check(ok: bool,label: String) -> void:
@@ -41,7 +43,95 @@ func agent_lane(a: RefCounted) -> float:
 		if not used.has(lane):
 			return a.lanes[lane]
 	return a.lateral
+func river_touch_replay(fps: int) -> String:
+	var s:=Session.new()
+	var r:=River.new()
+	s.configure(r,42,"normal")
+	r.objects.clear()
+	r.centers.fill(180.0)
+	r.widths.fill(320.0)
+	s.start()
+	for frame in range(fps*4):
+		# Change snapshots only at integral-second boundaries.
+		var phase:=int(float(frame)/fps)
+		var input: Dictionary={}
+		if phase<3:
+			var delta:=Vector2(30,-80) if phase==0 else Vector2(-20,80)
+			input={"analog":{"river":{"id":7,"capture":1,"delta":delta}}}
+		s.set_input(input)
+		s.advance(1.0/fps)
+	var hash:=HashingContext.new()
+	hash.start(HashingContext.HASH_SHA256)
+	hash.update(var_to_bytes([s.tick,r.x,r.distance,r.energy,r.speed_factor,r.shots]))
+	return hash.finish().hex_encode()
+func test_river_r2() -> void:
+	check(River.H==576.0,"R2 full-height playfield")
+	check(is_equal_approx(River.gesture_speed(0),1.0) and is_equal_approx(River.gesture_speed(7),1.0),"R2 dead zone")
+	check(is_equal_approx(River.gesture_speed(-100),1.35) and is_equal_approx(River.gesture_speed(100),0.7),"R2 speed bounds")
+	var h:=Host.new()
+	var r:=River.new()
+	h.configure(r,42,"normal")
+	r.objects.clear()
+	r.centers.fill(180.0)
+	r.widths.fill(320.0)
+	h.configure_layout(Rect2(0,0,360,640),false,{"river":Rect2(0,64,360,576)})
+	h.excluded_touch=Rect2(296,8,56,48)
+	h.start()
+	h.route_touch(1,Vector2(320,25),true)
+	check(h.router.snapshot().is_empty(),"R2 HUD cannot capture")
+	h.route_touch(7,Vector2(180,500),true)
+	var first: int=h.router.snapshot().analog.river.capture
+	h.advance_game(1.0/60)
+	check(r.shots.size()==1 and absf(r.x-180.0)<0.01,"R2 hold fires without teleport")
+	h.route_touch(2,Vector2(10,200),true)
+	h.route_drag(2,Vector2(340,120))
+	check(h.router.snapshot().analog.river.id==7,"R2 secondary finger ignored")
+	h.route_drag(7,Vector2(210,400))
+	var before:=r.distance
+	h.advance_game(1.0/60)
+	check(r.x>180.0 and r.x<210.0 and r.speed_factor>1.0 and r.distance-before>River.BASE_H*0.30/60,"R2 diagonal steer and boost")
+	h.route_drag(7,Vector2(150,600))
+	for i in range(30):
+		h.advance_game(1.0/60)
+	check(r.x<180.0 and r.speed_factor<1.0,"R2 diagonal steer and brake")
+	h.route_touch(7,Vector2(150,600),false)
+	var cd:=r.fire_cd
+	h.advance_game(1.0/60)
+	check(r.fire_cd<=cd and r.speed_factor<1.0 and not h.router.snapshot().has("river"),"R2 release stops spawning and retains brief brake")
+	for i in range(90):
+		h.advance_game(1.0/60)
+	check(r.shots.is_empty() and is_equal_approx(r.speed_factor,1.0),"R2 released shots exit and speed returns")
+	h.route_touch(7,Vector2(300,600),true)
+	check(h.router.snapshot().analog.river.capture>first,"R2 new epoch even with reused pointer ID")
+	var x:=r.x
+	h.advance_game(1.0/60)
+	check(absf(r.x-x)<1.0,"R2 new contact does not teleport")
+	h.route_touch(7,Vector2(300,600),true,true)
+	check(h.router.snapshot().is_empty(),"R2 cancel")
+	h.route_touch(7,Vector2(180,600),true)
+	h.pause_game()
+	var frozen:=r.distance
+	h.advance_game(1.0)
+	check(h.router.snapshot().is_empty() and r.distance==frozen,"R2 pause clears input and freezes")
+	h.resume_game()
+	h.advance_game(1.0/60)
+	check(h.router.snapshot().is_empty(),"R2 resume does not restore touch")
+	h.free()
+	# Proof of duration advantage only; actual fuel overlap/destruction belongs to R3.
+	var normal_time:=60.0/(River.BASE_H*0.30)
+	var slow_time:=60.0/(River.BASE_H*0.30*River.gesture_speed(100))
+	check(slow_time>normal_time,"R2 brake increases overlap opportunity")
+	for dims: Vector2 in [Vector2(360,640),Vector2(360,800),Vector2(411,890)]:
+		var safe:=Rect2(Vector2(0,10),dims-Vector2(0,20))
+		var fit:=Layout.fit(safe,false)
+		var p: Vector2=fit.rect.position+Vector2(180,600)*float(fit.scale)
+		var logical: Variant=Layout.logical_point(p,fit)
+		check(logical!=null and logical.distance_to(Vector2(180,600))<0.01,"R2 safe area input mapping")
+	var replay_hash:=river_touch_replay(60)
+	check(replay_hash==river_touch_replay(30) and replay_hash==river_touch_replay(120),"R2 touch fixed-step replay")
+	print("R2 gesture cases executed; cumulative failures=",failures)
 func run() -> void:
+	test_river_r2()
 	var r:=River.new()
 	for seed in range(1000):
 		rng.seed=seed
@@ -190,6 +280,8 @@ func run() -> void:
 		app.call("_start_game",id)
 		await process_frame
 		check(app.page=="game" and app.active_game.game_id==id,"M3 FREE "+id)
+		if id=="G01":
+			check(app.active_game.host.touch_regions=={"river":Rect2(0,64,360,576)},"R2 no bottom button regions")
 		app.call("_catalog")
 		await process_frame
 	app.queue_free()

@@ -94,7 +94,7 @@ func _layout() -> void:
 	var controls: Dictionary={}
 	match game_id:
 		"G01":
-			controls={"paddle":Rect2(0,64,360,464),"fire":Rect2(0,528,180,112),"up":Rect2(180,528,180,56),"down":Rect2(180,584,180,56)}
+			controls={"river":Rect2(0,64,River.W,River.H)}
 		"G02":
 			controls={"paddle":Rect2(0,64,360,464),"up":Rect2(0,528,180,56),"down":Rect2(180,528,180,56),"left":Rect2(0,584,100,56),"right":Rect2(100,584,100,56),"secondary":Rect2(200,584,160,56)}
 		"G03":
@@ -128,7 +128,7 @@ func _layout() -> void:
 			controls={"aim":Rect2(0,48,640,278)}
 	# Size preference adjusts button height inside reserved bands, never below 48u.
 	for action: String in controls:
-		if action in ["aim","paddle","stick"]:
+		if action in ["aim","paddle","stick","river"]:
 			continue
 		var area: Rect2=controls[action]
 		var target_size:=Vector2(clampf(area.size.x*control_size/1.5,48.0,area.size.x),clampf(area.size.y*control_size/1.5,48.0,area.size.y))
@@ -177,7 +177,7 @@ func _show_intro() -> void:
 	overlay_kind="intro"
 	var message:=t("Arraste a raquete. Toque SERVIR.","Drag the paddle. Tap SERVE.")
 	if game_id=="G01":
-		message=t("Arraste para pilotar. Colete energia e dispare.","Drag to steer. Collect energy and fire.")
+		message=t("Arraste para os lados para pilotar, para cima para acelerar e para baixo para frear. Mantenha o dedo no rio para atirar; solte para parar.","Drag sideways to steer, up to accelerate and down to brake. Hold a finger on the river to fire; release to stop.")
 	elif game_id=="G02":
 		message=t("Acelere, desvie e alcance a meta do dia. AUTO alterna aceleração.","Accelerate, steer and meet the daily goal. AUTO toggles acceleration.")
 	elif game_id=="G04":
@@ -381,28 +381,26 @@ func _draw_shield() -> void:
 		_txt(Vector2(245,175),t("PRÓXIMA ONDA","NEXT WAVE"),20,GOLD)
 
 func _draw_river() -> void:
-	_txt(Vector2(12,23),display_name,18,MINT)
-	_txt(Vector2(12,46),"%06d  S%02d  %s %d"%[model.score,model.sector,t("VIDAS","LIVES"),model.lives],14)
-	draw_rect(Rect2(0,64,360,464),Color("#BF946A"))
+	draw_rect(Rect2(0,64,River.W,River.H),Color("#0758A6"))
 	var left:=PackedVector2Array([Vector2(0,64)])
 	var right:=PackedVector2Array([Vector2(360,64)])
-	for sy in range(0,465,8):
+	for sy in range(0,int(River.H)+1,8):
 		var lane: Vector2=model.corridor(model.distance+River.Y-float(sy))
 		left.append(Vector2(lane.x-lane.y/2,64+sy))
 		right.append(Vector2(lane.x+lane.y/2,64+sy))
-	left.append(Vector2(0,528))
-	right.append(Vector2(360,528))
-	draw_rect(Rect2(0,64,360,464),Color("#184C79"))
-	draw_colored_polygon(left,Color("#E2B48B"))
-	draw_colored_polygon(right,Color("#E2B48B"))
+	left.append(Vector2(0,64+River.H))
+	right.append(Vector2(River.W,64+River.H))
+	draw_rect(Rect2(0,64,River.W,River.H),Color("#0758A6"))
+	draw_colored_polygon(left,Color("#79B522"))
+	draw_colored_polygon(right,Color("#79B522"))
 	for i in range(1,left.size()-2):
-		draw_line(left[i],left[i+1],Color("#76523D"),2)
-		draw_line(right[i],right[i+1],Color("#76523D"),2)
+		draw_line(left[i],left[i+1],Color("#C79A60"),2)
+		draw_line(right[i],right[i+1],Color("#C79A60"),2)
 	for item: Dictionary in model.objects:
 		if model.consumed.has(item.id):
 			continue
 		var sy: float=model.screen_y(item.z)
-		if sy<14 or sy>450:
+		if sy<14 or sy>River.H-14:
 			continue
 		var p:=Vector2(item.get("draw_x",item.x),sy+64)
 		if item.kind=="energy":
@@ -420,17 +418,24 @@ func _draw_river() -> void:
 	for shot: Dictionary in model.hostile:
 		draw_circle(Vector2(shot.pos)+Vector2(0,64),4,Color("#FF9B72"))
 	var plane:=Vector2(model.x,River.Y+64)
-	draw_colored_polygon(PackedVector2Array([plane+Vector2(0,-15),plane+Vector2(15,10),plane+Vector2(0,5),plane+Vector2(-15,10)]),WHITE)
-	draw_line(plane+Vector2(0,-8),plane+Vector2(0,7),MINT,3)
+	draw_colored_polygon(PackedVector2Array([plane+Vector2(0,-15),plane+Vector2(15,10),plane+Vector2(0,5),plane+Vector2(-15,10)]),GOLD)
+	draw_line(plane+Vector2(0,-8),plane+Vector2(0,7),Color("#20557E"),3)
 	if model.immune>0:
 		draw_arc(plane,19,0,TAU,24,MINT,2)
-	draw_rect(Rect2(12,70,112,14),BG)
-	draw_rect(Rect2(14,72,108*float(model.energy)/100,10),GOLD if model.energy<=25 else MINT)
-	_txt(Vector2(130,83),t("ENERGIA ","ENERGY ")+str(int(model.energy))+"%",13)
-	for key: String in host.touch_regions:
-		if key!="paddle":
-			var label: String={"fire":t("TIRO","FIRE"),"up":t("ACELERAR","BOOST"),"down":t("FREAR","BRAKE")}[key]
-			_control(host.touch_regions[key],label)
+	# R2 functional HUD; the final sprites and effects are R4.
+	draw_rect(Rect2(0,0,360,64),BG)
+	_txt(Vector2(10,19),"SCORE",12)
+	_txt(Vector2(10,44),"%06d"%model.score,21,GOLD)
+	_txt(Vector2(106,19),t("VIDAS","LIVES"),12)
+	for i in range(mini(model.lives,5)):
+		var p:=Vector2(111+i*15,36)
+		draw_colored_polygon(PackedVector2Array([p+Vector2(0,-8),p+Vector2(6,5),p+Vector2(0,2),p+Vector2(-6,5)]),GOLD)
+	_txt(Vector2(192,19),"FUEL",12)
+	draw_rect(Rect2(192,29,92,18),Color("#364459"))
+	draw_rect(Rect2(194,31,88*clampf(float(model.energy)/100,0.0,1.0),14),Color("#D73A32") if model.energy<=25 else GOLD)
+	if model.energy<=25:
+		_txt(Vector2(192,59),t("BAIXO","LOW"),10,Color("#FF9B72"))
+	draw_line(Vector2(0,63),Vector2(360,63),GOLD,1)
 func road_point(z: float,lateral: float) -> Vector2:
 	var depth:=clampf(1.0-z/150.0,0,1)
 	var half:=lerpf(15,172,depth)

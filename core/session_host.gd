@@ -61,6 +61,9 @@ func route_drag(pointer: int, point: Vector2) -> void:
 	var bounds := rect.size/float(fitted.scale)
 	router.drag(pointer,local.clamp(Vector2.ZERO,bounds))
 func _input(event: InputEvent) -> void:
+	# Native touch already owns the G01 gesture; do not capture its emulated mouse.
+	if touch_regions.has("river") and event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
 	if event is InputEventScreenTouch:
 		route_touch(event.index,event.position,event.pressed,event.canceled)
 	elif event is InputEventScreenDrag:

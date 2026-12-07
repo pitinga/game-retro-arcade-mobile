@@ -1,17 +1,22 @@
 extends RefCounted
 const Geo=preload("res://core/geometry.gd")
 const W: float=360.0
-const H: float=464.0
+const H: float=576.0
+# Preserve R0 world tuning during the layout experiment; R3 retunes geometry.
+const BASE_H: float=464.0
+const VERTICAL_DEAD_ZONE: float=8.0
+const VERTICAL_RANGE: float=80.0
+const BRAKE_RELEASE_HOLD: float=0.6
 const Y: float=0.78*H
 const R: float=9.0
-const SEG: float=H/3.0
+const SEG: float=BASE_H/3.0
 var difficulty: int=1
 var score: int=0
 var lives: int=3
 var sector: int=1
 var energy: float=100.0
 var distance: float=0.0
-var length: float=5*H
+var length: float=5*BASE_H
 var x: float=W/2
 var vx: float=0.0
 var immune: float=0.0
@@ -23,6 +28,11 @@ var route: int=0
 var fork_z: float=-1.0
 var drag_id: int=-999
 var drag_start: float=0.0
+var river_capture: int=-1
+var river_delta_origin: Vector2=Vector2.ZERO
+var river_rebase: bool=false
+var speed_factor: float=1.0
+var brake_release_remaining: float=0.0
 var centers: Array[float]=[]
 var widths: Array[float]=[]
 var objects: Array[Dictionary]=[]
@@ -50,21 +60,21 @@ func generate_sector(rng: RandomNumberGenerator,start_center: float) -> void:
 	rewarded.clear()
 	# Alternating energy lanes; center is not a safe autopilot route.
 	var id: int=0
-	var z: float=0.65*H
+	var z: float=0.65*BASE_H
 	while z<length:
 		id+=1
 		var lane:=corridor(z)
 		var offset: float=0.0 if sector==1 else (-1.0 if id%2==1 else 1.0)*lane.y*0.30
 		objects.append({"id":id,"z":z,"x":lane.x+offset,"kind":"energy","cooldown":0.0,"side":0.0})
-		z+=0.72*H
-	z=1.0*H
-	while z<length-0.1*H:
+		z+=0.72*BASE_H
+	z=1.0*BASE_H
+	while z<length-0.1*BASE_H:
 		id+=1
 		var lane:=corridor(z)
 		var side: float=0.0 if sector>=2 and id%2==0 else (-1.0 if id%3==0 else 1.0)
 		var kind: String="turret" if sector>=4 and id%4==0 else ("patrol" if sector>=2 and id%3==0 and side!=0 else "drone")
 		objects.append({"id":id,"z":z,"x":lane.x+side*lane.y*0.34,"kind":kind,"cooldown":1.0,"side":side})
-		z+=rng.randf_range(0.32,0.52)*H*maxf(0.62,1.0-0.04*maxi(0,sector-4))
+		z+=rng.randf_range(0.32,0.52)*BASE_H*maxf(0.62,1.0-0.04*maxi(0,sector-4))
 	fork_z=-1.0
 	if sector>=3:
 		var fork:=length*0.55
@@ -83,6 +93,11 @@ func generate_sector(rng: RandomNumberGenerator,start_center: float) -> void:
 	damage=false
 	route=0
 	drag_id=-999
+	river_rebase=river_capture>=0
+	river_capture=-1
+	river_delta_origin=Vector2.ZERO
+	speed_factor=1.0
+	brake_release_remaining=0.0
 	shots.clear()
 	hostile.clear()
 func corridor(z: float) -> Vector2:
@@ -129,31 +144,70 @@ func lose() -> Dictionary:
 	immune=1.2
 	fire_cd=0
 	drag_id=-999
+	river_rebase=river_capture>=0
+	river_capture=-1
+	river_delta_origin=Vector2.ZERO
+	speed_factor=1.0
+	brake_release_remaining=0.0
 	shots.clear()
 	hostile.clear()
 	return {}
+# Vertical drag is independent of steering: upward accelerates, downward brakes.
+static func gesture_speed(delta_y: float) -> float:
+	var amount:=clampf((absf(delta_y)-VERTICAL_DEAD_ZONE)/VERTICAL_RANGE,0.0,1.0)
+	return 1.0+amount*(0.35 if delta_y<0.0 else -0.30)
 func step(input: Dictionary,dt: float,rng: RandomNumberGenerator) -> Dictionary:
+	var direction:=float(int(input.get("right",false))-int(input.get("left",false)))
+	var analog: Dictionary=input.get("analog",{})
+	var touch_active: bool=analog.has("river")
 	var boost: bool=input.get("up",false)
 	var brake: bool=input.get("down",false) and not boost
-	var scroll:=minf(0.52,float([0.24,0.30,0.36][difficulty])+0.015*(sector-1))*H
-	scroll*=1.35 if boost else (0.7 if brake else 1.0)
+	if touch_active:
+		var pointer: Dictionary=analog.river
+		var capture: int=int(pointer.get("capture",pointer.id))
+		var delta: Vector2=pointer.delta
+		if river_capture!=capture:
+			river_capture=capture
+			drag_start=x
+			river_delta_origin=delta if river_rebase else Vector2.ZERO
+			river_rebase=false
+		var relative:=delta-river_delta_origin
+		direction=clampf((drag_start+relative.x-x)/30,-1.0,1.0)
+		speed_factor=gesture_speed(relative.y)
+		brake_release_remaining=0.0
+	elif river_capture>=0:
+		# Stop fire immediately; retain a brief brake window to approach FUEL.
+		river_capture=-1
+		brake_release_remaining=BRAKE_RELEASE_HOLD if speed_factor<1.0 else 0.0
+	if not touch_active:
+		river_rebase=false
+		if boost or brake:
+			speed_factor=1.35 if boost else 0.7
+			brake_release_remaining=0.0
+		elif brake_release_remaining>0.0:
+			brake_release_remaining=maxf(0.0,brake_release_remaining-dt)
+		else:
+			speed_factor=move_toward(speed_factor,1.0,1.5*dt)
+		if analog.has("paddle"):
+			# Preserve the previous model's analog input for legacy replay tools.
+			var pointer: Dictionary=analog.paddle
+			if drag_id!=pointer.id:
+				drag_id=pointer.id
+				drag_start=x
+			direction=clampf((drag_start+float(pointer.delta.x)-x)/30,-1,1)
+		else:
+			drag_id=-999
+	else:
+		drag_id=-999
+	var scroll:=minf(0.52,float([0.24,0.30,0.36][difficulty])+0.015*(sector-1))*BASE_H
+	scroll*=speed_factor
 	if route>0:
 		scroll*=1.10
 	distance+=scroll*dt
 	elapsed+=dt
-	energy=maxf(0,energy-float([4,5,6][difficulty])*(1.25 if boost else 1.0)*(1.20 if route>0 else 1.0)*dt)
+	energy=maxf(0,energy-float([4,5,6][difficulty])*(1.0+maxf(0.0,speed_factor-1.0)/0.35*0.25)*(1.20 if route>0 else 1.0)*dt)
 	immune=maxf(0,immune-dt)
 	fire_cd=maxf(0,fire_cd-dt)
-	var direction:=float(int(input.get("right",false))-int(input.get("left",false)))
-	var analog: Dictionary=input.get("analog",{})
-	if analog.has("paddle"):
-		var pointer: Dictionary=analog.paddle
-		if drag_id!=pointer.id:
-			drag_id=pointer.id
-			drag_start=x
-		direction=clampf((drag_start+float(pointer.delta.x)-x)/30,-1,1)
-	else:
-		drag_id=-999
 	vx=move_toward(vx,direction*0.85*W,3*W*dt)
 	x+=vx*dt
 	var lane:=corridor(distance)
@@ -161,7 +215,7 @@ func step(input: Dictionary,dt: float,rng: RandomNumberGenerator) -> Dictionary:
 	var right:=lane.x+lane.y/2-R
 	var fatal: bool=energy<=0 or (immune<=0 and (x<left or x>right))
 	x=clampf(x,left,right)
-	if input.get("fire",false) and fire_cd<=0 and shots.size()<12:
+	if (touch_active or input.get("fire",false)) and fire_cd<=0 and shots.size()<12:
 		shots.append({"pos":Vector2(x,Y-12)})
 		fire_cd=0.24
 	var visible: int=0
@@ -186,12 +240,12 @@ func step(input: Dictionary,dt: float,rng: RandomNumberGenerator) -> Dictionary:
 		if immune<=0 and Vector2(x,Y).distance_to(Vector2(ox,sy))<R+10:
 			fatal=true
 		o.cooldown=maxf(0,float(o.cooldown)-dt)
-		if o.kind=="turret" and o.cooldown<=0 and sy>60 and sy<Y-0.6*H*0.36 and hostile.size()<6:
+		if o.kind=="turret" and o.cooldown<=0 and sy>60 and sy<Y-0.6*BASE_H*0.36 and hostile.size()<6:
 			hostile.append({"pos":Vector2(ox,sy)})
 			o.cooldown=1.5
 	for i in range(shots.size()-1,-1,-1):
 		var start: Vector2=shots[i].pos
-		var delta:=Vector2(0,-1.6*H*dt)
+		var delta:=Vector2(0,-1.6*BASE_H*dt)
 		var best: float=2
 		var target: Dictionary={}
 		for o: Dictionary in objects:
@@ -214,7 +268,7 @@ func step(input: Dictionary,dt: float,rng: RandomNumberGenerator) -> Dictionary:
 				shots.remove_at(i)
 	for i in range(hostile.size()-1,-1,-1):
 		var start: Vector2=hostile[i].pos
-		var delta:=Vector2(0,0.55*H*dt)
+		var delta:=Vector2(0,0.55*BASE_H*dt)
 		if Geo.segment_circle(start,delta,Vector2(x,Y),R+3)>=0:
 			if immune<=0:
 				fatal=true
