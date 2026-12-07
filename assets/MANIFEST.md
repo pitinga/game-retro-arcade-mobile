@@ -27,3 +27,12 @@ Git blob SHA (immutable source content):
 `river-shooter/card.svg` (160×80): original geometric river scene and exact R4 aircraft geometry reused from the project atlas; ChatGPT-assisted, project MIT, no external assets; nearest filtering. Decorative catalog illustration, not a runtime screenshot. Owner similarity/visual review pending.
 
 Git blob SHA: `61c1a93981987d9cd0fac15896c17de12f0be74b`.
+
+## R6 polish revision — 2026-12-07
+Original atlas source increased to 256×192 (128×96 logical coordinate system; source rectangles scaled 2×), refined original fine material details, 64×64 non-uniform water tile and 320×160 card. Logical silhouette and FUEL collision footprint unchanged. Project-authored ChatGPT-assisted geometry; no external pixels. Visual and legal acceptance pending.
+
+R6 immutable source blob SHA:
+- `assets/river-shooter/atlas.svg`: `92960c2ae76aa04942aa49aaedb1f61ad2108413`
+- `assets/river-shooter/card.svg`: `5aa1a44beb9e4ec8ad59fe3ae94b817db9a075c6`
+- `assets/river-shooter/water.svg`: `baa4305902593be68f75c0eb2b00288825676909`
+- `games/river-shooter/premium_render.gd`: `11b2369407d6b9df276c876da21085ef2b47b88c`

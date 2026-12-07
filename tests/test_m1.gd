@@ -129,6 +129,20 @@ func run() -> void:
 	var recovered := Storage.new(path)
 	recovered.load_data()
 	check(recovered.prefs.language=="en" and recovered.records.get("G01:normal:1",0)==10,"M1-005 latest record recovery")
+	# Parseable schema with a broken records field must fall back to the valid backup.
+	var malformed:=FileAccess.open(path,FileAccess.WRITE)
+	if malformed!=null:
+		malformed.store_string(JSON.stringify({"schema":1,"prefs":Storage.defaults(),"records":[]}))
+		malformed.close()
+	recovered.load_data()
+	check(recovered.load_status=="recovered" and recovered.records.get("G01:normal:1",0)==10,"R6 malformed primary fallback")
+	for candidate: String in [path,path+".bak"]:
+		var corrupt:=FileAccess.open(candidate,FileAccess.WRITE)
+		if corrupt!=null:
+			corrupt.store_string(JSON.stringify({"schema":1,"prefs":{},"records":{"G01:normal:1":12,"INVALID":99}}))
+			corrupt.close()
+	recovered.load_data()
+	check(recovered.load_status=="damaged" and recovered.records=={"G01:normal:1":12},"R6 damaged copies salvage valid records and warn")
 	check(not Storage.valid_key("FAKE:normal:1") and not Storage.valid_key("G03:bad:1") and not Storage.valid_key("G03:normal:a/b"),"M1-005 key validation")
 	for suffix: String in ["",".tmp",".bak",".bak.tmp"]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path+suffix))
@@ -141,6 +155,10 @@ func run() -> void:
 	check(app.page=="details" and not app.commerce.can_access("G04"),"R01 locked details")
 	app._settings()
 	check(app.page=="settings" and app.back_action()=="catalog","M1-001 settings back")
+	var old_lang: String=app.storage.prefs.language
+	app.storage.path="user://missing-r6-parent-"+str(Time.get_ticks_usec())+"/save.json"
+	app._toggle_language()
+	check(app.storage.prefs.language==old_lang and not app._status.text.is_empty(),"R6 language save failure reported and reverted")
 	app.queue_free()
 	await process_frame
 	print("M1 failures: ",failures)

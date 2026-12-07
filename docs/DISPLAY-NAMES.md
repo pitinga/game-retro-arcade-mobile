@@ -13,3 +13,6 @@ Nomes para o catálogo, detalhes e HUD em PT/EN. Λ = U+039B (lambda grego maiú
 | G09 | Orbit Shards | ΛSTERØIDS | PRO |
 | G10 | Aurora Shield | MISSILE CØMMΛND | PRO |
 IDs, slugs, diretórios, saves, recordes e entitlement não mudam. core/catalog.gd é a única fonte de nomes de exibição; HUD consome o catálogo. Os nomes permanecem provisórios para fins de marca: a aprovação visual do usuário não constitui clearance jurídico, e a semelhança pode provocar confusão/associação. Não publicar sem revisão de marcas e políticas de loja. M7 não iniciado.
+
+## Owner decision — 2026-12-07
+RIVER RΛID is the deliberately selected visual identity, including uppercase Greek lambda U+039B (Λ), not an accidental spelling error. Keep the catalogue string unchanged; the shape may be interpreted as an A in screenshots. Do not replace it with ASCII RAID or introduce a different title based on AI visual interpretation. Technical string/glyph checks remain authoritative; legal and trademark clearance remains pending. This disposition supersedes the Copilot visual spelling recommendation.

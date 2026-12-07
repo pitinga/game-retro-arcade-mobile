@@ -41,6 +41,8 @@ func run() -> void:
 					input={"pressed":{"aim":Vector2(170+tick,160)}}
 				view.host.session.set_input(input)
 				view.host.session.advance(1.0/60.0)
+			if id=="G01":
+				view._sync_river_hud()
 			view.queue_redraw()
 			var tag:=id+"-"+str(dims.x)+"x"+str(dims.y)
 			if not await snap(tag+"-game"):
@@ -58,6 +60,8 @@ func run() -> void:
 				m.create(view.host.session.rng,"normal")
 				m.distance=0.0
 				m.immune=0.0
+				if id=="G01":
+					view._sync_river_hud()
 				view.queue_redraw()
 				if not await snap("G01-360x640-fixture-open"):
 					quit(1)
@@ -67,6 +71,8 @@ func run() -> void:
 				m.x=float(station.x)
 				m.energy=45.0
 				view.river_presentation.fuel_flash=0.20
+				if id=="G01":
+					view._sync_river_hud()
 				view.queue_redraw()
 				if not await snap("G01-360x640-fixture-fuel"):
 					quit(1)
@@ -75,12 +81,16 @@ func run() -> void:
 				m.distance=m.geometry.bridge_z-190.0
 				m.x=m.geometry.bridge_center
 				m.bridge_destroyed=false
+				if id=="G01":
+					view._sync_river_hud()
 				view.queue_redraw()
 				if not await snap("G01-360x640-fixture-bridge-intact"):
 					quit(1)
 					return
 				m.bridge_destroyed=true
 				m.bridge_effect=0.0
+				if id=="G01":
+					view._sync_river_hud()
 				view.queue_redraw()
 				if not await snap("G01-360x640-fixture-bridge-open"):
 					quit(1)
@@ -104,6 +114,8 @@ func run() -> void:
 				m.x=m.corridor(m.distance).x-75.0
 				m.energy=20.0
 				m.immune=0.0
+				if id=="G01":
+					view._sync_river_hud()
 				view.queue_redraw()
 				if not await snap("G01-360x640-fixture-island-low"):
 					quit(1)
@@ -112,6 +124,8 @@ func run() -> void:
 				var started:=Time.get_ticks_usec()
 				var max_calls: float=0.0
 				for frame in range(60):
+					if id=="G01":
+						view._sync_river_hud()
 					view.queue_redraw()
 					await RenderingServer.frame_post_draw
 					max_calls=maxf(max_calls,Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
@@ -124,6 +138,8 @@ func run() -> void:
 						break
 				m.x=m.corridor(m.distance).x
 				m.energy=60.0
+				if id=="G01":
+					view._sync_river_hud()
 				view.queue_redraw()
 				if not await snap("G01-411x890-fixture-advanced"):
 					quit(1)

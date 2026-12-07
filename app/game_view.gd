@@ -45,6 +45,7 @@ var control_size: float=1.0
 var overlay_kind: String=""
 var river_confirm_from: String="pause"
 var river_result_new: bool=false
+var river_hud: Array[Label]=[]
 signal exit_requested
 signal restart_requested
 signal completed(result: Dictionary)
@@ -99,6 +100,15 @@ func _ready() -> void:
 		pause_button.accessibility_description=t("Abre o menu de pausa","Opens the pause menu")
 	pause_button.pressed.connect(pause_game)
 	add_child(pause_button)
+	if game_id=="G01":
+		for node_name: String in ["RiverScore","RiverLives","RiverFuel","RiverFuelStatus"]:
+			var label:=Label.new()
+			label.name=node_name
+			label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+			label.add_theme_font_size_override("font_size",13)
+			label.add_theme_color_override("font_color",RiverUI.TEXT)
+			add_child(label)
+			river_hud.append(label)
 	resized.connect(_layout)
 	_layout()
 	host.start()
@@ -162,10 +172,36 @@ func _layout() -> void:
 	var logical_w: float=640 if landscape else 360
 	pause_button.position=rect.position+Vector2(logical_w-64,8)*scale
 	pause_button.size=Vector2(56,48)*scale
+	if game_id=="G01" and river_hud.size()==4:
+		var positions: Array[Vector2]=[Vector2(10,6),Vector2(105,6),Vector2(194,6),Vector2(194,44)]
+		for i in range(4):
+			river_hud[i].position=rect.position+positions[i]*scale
+			river_hud[i].scale=Vector2.ONE*scale
+		_sync_river_hud()
 	host.excluded_touch=Rect2(logical_w-64,8,56,48)
 	if is_instance_valid(overlay):
 		_place_overlay()
 	queue_redraw()
+func _sync_river_hud() -> void:
+	if river_hud.size()!=4 or model==null:
+		return
+	var percent: int=clampi(roundi(model.energy),0,100)
+	var low: bool=model.energy<=25.0
+	var refueling: bool=is_instance_valid(river_presentation) and river_presentation.fuel_flash>0.0
+	var state: String=t("BAIXO","LOW") if low else (t("ABAST.","REFUEL") if refueling else "")
+	var labels: Array[String]=[t("PONTOS","SCORE"),t("VIDAS %d","LIVES %d")%model.lives,t("COMB. %d%%","FUEL %d%%")%percent,("! "+state if low else ("+ "+state if refueling else ""))]
+	var descriptions: Array[String]=[t("Pontuação: %d","Score: %d")%model.score,t("Vidas restantes: %d","Lives remaining: %d")%model.lives,t("Combustível: %d%%","Fuel: %d%%")%percent,t("Combustível baixo","Low fuel") if low else (t("Abastecendo","Refueling") if refueling else t("Combustível normal","Fuel normal"))]
+	for i in range(4):
+		var label: Label=river_hud[i]
+		if label.text!=labels[i]:
+			label.text=labels[i]
+		if label.accessibility_name!=descriptions[i]:
+			label.accessibility_name=descriptions[i]
+		label.visible=overlay_kind.is_empty() and (i!=3 or not state.is_empty())
+	var status_color:=Color("#ffab86") if low else Color("#a9e3c0")
+	if river_hud[3].get_theme_color("font_color")!=status_color:
+		river_hud[3].add_theme_color_override("font_color",status_color)
+
 func _place_overlay() -> void:
 	var rect: Rect2=fitted.get("rect",Rect2(Vector2.ZERO,size))
 	if game_id=="G01":
@@ -214,7 +250,7 @@ func _river_menu(title: String,lines: Array,actions: Array,art: bool=false,highl
 	overlay.name="RiverOverlay"
 	add_child(overlay)
 	var panel:=RiverUI.panel(overlay)
-	RiverUI.label(panel,"RIVER RΛID",15,RiverUI.GOLD,true)
+	RiverUI.label(panel,display_name,15,RiverUI.GOLD,true)
 	if art:
 		RiverUI.preview(panel,72)
 	RiverUI.label(panel,title,24,RiverUI.TEXT,true)
@@ -230,6 +266,8 @@ func _river_menu(title: String,lines: Array,actions: Array,art: bool=false,highl
 		buttons.append(b)
 	pause_button.disabled=true
 	pause_button.focus_mode=Control.FOCUS_NONE
+	pause_button.hide()
+	_sync_river_hud()
 	RiverUI.focus_loop(buttons)
 	_place_overlay()
 	overlay.minimum_size_changed.connect(_place_overlay)
@@ -293,6 +331,8 @@ func _resume() -> void:
 	host.resume_game()
 	if game_id=="G01":
 		pause_button.disabled=false
+		pause_button.show()
+		_sync_river_hud()
 		pause_button.focus_mode=Control.FOCUS_ALL
 		pause_button.release_focus()
 		set_process(host.session.state==Session.State.RUNNING)
@@ -359,6 +399,7 @@ func _on_result(result: Dictionary) -> void:
 func _process(_delta: float) -> void:
 	if game_id=="G01" and is_instance_valid(river_presentation) and is_instance_valid(host) and host.session.state==Session.State.RUNNING:
 		river_presentation.advance(_delta,model)
+		_sync_river_hud()
 	if game_id!="G01" or (is_instance_valid(host) and host.session.state==Session.State.RUNNING):
 		queue_redraw()
 func _txt(pos: Vector2,value: String,sz: int=16,color: Color=WHITE) -> void:

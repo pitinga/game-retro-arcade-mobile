@@ -116,7 +116,11 @@ func _catalog() -> void:
 	if OS.has_feature("android"):
 		DisplayServer.screen_set_orientation(DisplayServer.SCREEN_PORTRAIT)
 	_reset("RETRO ARCADE")
-	_label(tr2("10 mundos · versão em desenvolvimento","10 worlds · development version"))
+	_label(tr2("10 mundos · versão em desenvolvimento","10 worlds · development version"),13)
+	if storage.load_status=="recovered":
+		_label(tr2("Dados recuperados da cópia de segurança.","Data recovered from backup."),14,GOLD)
+	elif storage.load_status=="damaged":
+		_label(tr2("Dados danificados. Foram preservados os registros válidos encontrados.","Damaged data. Valid records found were retained."),14,GOLD)
 	if qa_enabled():
 		_label("QA DEBUG · PRO TEST ONLY",16,GOLD)
 	_button(tr2("Configurações","Settings"),_settings)
@@ -126,12 +130,13 @@ func _catalog() -> void:
 	grid.add_theme_constant_override("v_separation",10)
 	content.add_child(grid)
 	for item: Dictionary in Catalog.ITEMS:
-		var lock_text := " · QA PRO" if qa_enabled() and not commerce.can_access(item.id) and item.id in READY_GAMES else (" · PRO" if not commerce.can_access(item.id) else "")
+		var lock_text := "QA PRO" if qa_enabled() and not commerce.can_access(item.id) and item.id in READY_GAMES else ("PRO · "+tr2("BLOQUEADO","LOCKED") if not commerce.can_access(item.id) else ("PRO" if not item.free else tr2("GRÁTIS","FREE")))
 		var orientation := tr2(" · Girar"," · Rotate") if item.landscape else ""
-		var title: String = item.name+"\n"+str(item[storage.prefs.language])+lock_text+orientation
+		var title: String = item.name+"\n"+lock_text+"\n"+str(item[storage.prefs.language])+orientation
 		var card := _button(title,_details.bind(item.id),grid)
 		card.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
-		card.custom_minimum_size.y = 100
+		card.custom_minimum_size.y = 112
+		card.accessibility_name=item.name+" · "+lock_text+" · "+str(item[storage.prefs.language])
 		if item.id=="G01":
 			card.name="RiverCard"
 			card.text=item.name+"\n"+tr2("GRÁTIS · Voo","FREE · Flight")
@@ -143,7 +148,8 @@ func _catalog() -> void:
 			card.add_theme_constant_override("icon_max_width",128)
 			card.add_theme_font_size_override("font_size",15)
 			card.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-			card.custom_minimum_size.y=146
+			card.custom_minimum_size.y=152
+			card.add_theme_stylebox_override("normal",_style(Color("#183346"),GOLD))
 	_button(tr2("Conhecer PRO","About PRO"),_upgrade)
 
 func _details(id: String) -> void:
@@ -161,7 +167,8 @@ func _details(id: String) -> void:
 	_label(str(item[storage.prefs.language]))
 	_label(tr2("Paisagem · gire o aparelho","Landscape · rotate device") if item.landscape else tr2("Retrato","Portrait"))
 	if not can_play(id):
-		_label(tr2("Conteúdo PRO · desbloqueio indisponível nesta versão.","PRO content · unlock unavailable in this build."),16,GOLD)
+		_label(tr2("PRO · BLOQUEADO","PRO · LOCKED"),18,GOLD)
+		_label(tr2("Conteúdo PRO · desbloqueio indisponível nesta versão.","PRO content · unlock unavailable in this build."),16)
 		_button(tr2("Conhecer PRO","About PRO"),_upgrade)
 		return
 	var option := OptionButton.new()
@@ -180,7 +187,7 @@ func _details(id: String) -> void:
 		play.disabled=true
 
 func _river_details() -> void:
-	_reset("RIVER RΛID")
+	_reset(str(Catalog.find("G01").name))
 	var back_button:=_button(tr2("Voltar ao catálogo","Back to catalogue"),_catalog)
 	back_button.accessibility_name=back_button.text
 	RiverUI.preview(content,132)
@@ -254,7 +261,9 @@ func _game_completed(result: Dictionary,id: String,difficulty: String) -> void:
 func _upgrade() -> void:
 	page = "upgrade"
 	_reset("PRO")
-	_label(tr2("Compra única: dez jogos, sem publicidade. Compras não estão habilitadas neste build.","One-time purchase: ten games, no ads. Purchases are not enabled in this build."))
+	_label(tr2("10 JOGOS · SEM ANÚNCIOS","10 GAMES · NO ADS"),20,GOLD)
+	_label(tr2("Compra única, acesso completo à coleção.","One-time purchase, access to the full collection."))
+	_label(tr2("Compras indisponíveis nesta versão de desenvolvimento.","Purchases unavailable in this development build."),14,GOLD)
 	var purchase := _button(tr2("Desbloquear (indisponível)","Unlock (unavailable)"),func() -> void: pass)
 	purchase.disabled = true
 	_button(tr2("Voltar","Back"),_catalog)
@@ -264,10 +273,13 @@ func _settings() -> void:
 	_reset(tr2("Configurações","Settings"))
 	_button(tr2("Voltar","Back"),_catalog)
 	_button(tr2("Idioma: Português","Language: English"),_toggle_language)
+	_label(tr2("Deslize para ver todas as configurações.","Scroll to see all settings."),13,RiverUI.MUTED)
+	_status = _label("",14,GOLD)
 	for key: String in ["music","effects","vibration","reduced_motion","left_handed"]:
 		var names := {"music":tr2("Música","Music"),"effects":tr2("Efeitos","Effects"),"vibration":tr2("Vibração","Vibration"),"reduced_motion":tr2("Reduzir movimento","Reduce motion"),"left_handed":tr2("Controles para canhotos","Left-handed controls")}
 		var check := CheckButton.new()
 		check.text = names[key]
+		check.accessibility_name=names[key]
 		check.custom_minimum_size.y = 52
 		check.button_pressed = storage.prefs[key]
 		content.add_child(check)
@@ -275,6 +287,7 @@ func _settings() -> void:
 	for key: String in ["control_size","control_opacity"]:
 		_label(tr2("Tamanho dos controles","Control size") if key == "control_size" else tr2("Opacidade dos controles","Control opacity"))
 		var slider := HSlider.new()
+		slider.accessibility_name=tr2("Tamanho dos controles","Control size") if key=="control_size" else tr2("Opacidade dos controles","Control opacity")
 		slider.min_value = 50
 		slider.max_value = 150 if key == "control_size" else 100
 		slider.step = 10
@@ -282,7 +295,6 @@ func _settings() -> void:
 		slider.value = storage.prefs[key]
 		content.add_child(slider)
 		slider.value_changed.connect(_range_changed.bind(key))
-	_status = _label("")
 	var restore := _button(tr2("Restaurar (indisponível)","Restore (unavailable)"),func() -> void: pass)
 	restore.disabled = true
 	_label(tr2("Privacidade: versão offline, sem SDK de anúncios ou cobrança. Política final pendente.","Privacy: offline build, no ad or billing SDK. Final policy pending."))
@@ -299,9 +311,14 @@ func _save_status() -> void:
 	if is_instance_valid(_status):
 		_status.text = "" if ok else tr2("Não foi possível salvar.","Could not save.")
 func _toggle_language() -> void:
-	storage.prefs.language = "en" if storage.prefs.language == "pt" else "pt"
-	storage.save()
+	var previous: String=storage.prefs.language
+	storage.prefs.language = "en" if previous == "pt" else "pt"
+	var saved:=storage.save()
+	if not saved:
+		storage.prefs.language=previous
 	_settings()
+	if not saved:
+		_status.text=tr2("Não foi possível salvar o idioma.","Could not save the language.")
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
