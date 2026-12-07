@@ -260,8 +260,9 @@ func test_river_geometry_r3() -> void:
 	var g:=RiverGeometry.new()
 	var duplicate:=RiverGeometry.new()
 	var valid: int=0
-	for seed_value in range(1000):
-		var sector_index: int=[1,3,8][seed_value%3]
+	for case_index in range(3000):
+		var seed_value: int=case_index%1000
+		var sector_index: int=[1,3,8][floori(float(case_index)/1000.0)]
 		g.generate(seed_value,sector_index)
 		duplicate.generate(seed_value,sector_index)
 		var ok: bool=g.centers==duplicate.centers and g.widths==duplicate.widths and g.bridge_z==duplicate.bridge_z
@@ -285,7 +286,7 @@ func test_river_geometry_r3() -> void:
 		check(ok,"R3.1 geometry/route seed %d sector %d"%[seed_value,sector_index])
 		if ok:
 			valid+=1
-	print("R3.1 GEOMETRY SUMMARY ",valid,"/1000")
+	print("R3.1 GEOMETRY SUMMARY ",valid,"/3000")
 
 func fixture_river() -> RefCounted:
 	var r:=River.new()
@@ -374,7 +375,7 @@ func test_river_world() -> void:
 	r.step({},1.0/60,rng)
 	check(r.sector==2 and r.score==River.BRIDGE_SCORE and r.energy<carry,"R3 bridge checkpoint advances once and carries fuel")
 	r=fixture_river()
-	r.objects.append({"id":1,"kind":"boat","x":180.0,"z":24.0,"side":1.0})
+	r.objects.append({"id":1,"kind":"boat","x":180.0,"z":37.0,"side":1.0})
 	r.step({"fire":true},1.0/60,rng)
 	check(r.consumed.has(1) and r.score==60,"R3 swept projectile vs boat")
 	r=fixture_river()
@@ -457,8 +458,10 @@ func river_agent_input(r: RefCounted,side: int) -> Dictionary:
 			target=float(o.x)
 			fire=false
 			break
-	var delta: float=target-r.x
-	return {"right":delta>6.0,"left":delta< -6.0,"fire":fire}
+	# Brake early based on the actual keyboard acceleration (1080u/s²).
+	var stop_distance: float=r.vx*absf(r.vx)/(2.0*3.0*River.W)
+	var delta: float=target-r.x-stop_distance
+	return {"right":delta>4.0,"left":delta< -4.0,"fire":fire}
 
 func test_river_agents() -> void:
 	var passed: int=0

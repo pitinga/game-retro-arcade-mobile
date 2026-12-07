@@ -441,14 +441,14 @@ func _draw_river() -> void:
 			draw_rect(rect,Color("#B64533"),false,2)
 			if p.y>104 and p.y<600:
 				_txt(p+Vector2(-13,4),"FUEL",11,BG)
-		elif item.kind=="boat":
+		elif item.kind=="boat" and p.y-half.y>=64 and p.y+half.y<=640:
 			draw_colored_polygon(PackedVector2Array([p+Vector2(0,-18),p+Vector2(11,-4),p+Vector2(11,14),p+Vector2(-11,14),p+Vector2(-11,-4)]),Color("#E7A77C"))
 			draw_rect(Rect2(p-Vector2(5,5),Vector2(10,12)),BG)
-		elif item.kind=="helicopter":
+		elif item.kind=="helicopter" and p.y-half.y>=64 and p.y+half.y<=640:
 			draw_rect(Rect2(p-Vector2(6,10),Vector2(12,20)),Color("#C3CED3"))
 			draw_line(p-Vector2(16,0),p+Vector2(16,0),Color("#EEE9C8"),3)
 			draw_line(p,p+Vector2(0,10),BG,2)
-		elif item.kind=="jet":
+		elif item.kind=="jet" and p.y-half.y>=64 and p.y+half.y<=640:
 			var d: float=item.side
 			draw_colored_polygon(PackedVector2Array([p+Vector2(17*d,0),p+Vector2(-5*d,-10),p+Vector2(-17*d,-6),p+Vector2(-10*d,0),p+Vector2(-17*d,6),p+Vector2(-5*d,10)]),Color("#E8B2A9"))
 	for shot: Dictionary in model.shots:

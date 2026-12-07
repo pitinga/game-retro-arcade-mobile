@@ -65,7 +65,7 @@ func generate_sector(rng: RandomNumberGenerator,start_center: float) -> void:
 	# Reserve fuel approach/exit and island/bridge navigation zones.
 	# A separate random stream for geometry keeps object edits from changing its shape.
 	while z<length-100.0:
-		if absf(z-geometry.bridge_z)>220.0 and (geometry.fork_z<0.0 or absf(z-geometry.fork_z)>230.0):
+		if absf(z-geometry.bridge_z)>220.0 and (geometry.fork_z<0.0 or absf(z-geometry.fork_z)>330.0):
 			id+=1
 			var lane:=corridor(z)
 			var side: float=-1.0 if id%2==1 else 1.0
@@ -74,7 +74,7 @@ func generate_sector(rng: RandomNumberGenerator,start_center: float) -> void:
 	z=440.0
 	var enemy_index: int=0
 	while z<length-100.0:
-		if absf(z-geometry.bridge_z)>220.0 and (geometry.fork_z<0.0 or absf(z-geometry.fork_z)>230.0):
+		if absf(z-geometry.bridge_z)>220.0 and (geometry.fork_z<0.0 or absf(z-geometry.fork_z)>330.0):
 			id+=1
 			var lane:=corridor(z)
 			var side: float=-1.0 if rng.randi_range(0,1)==0 else 1.0
@@ -199,9 +199,9 @@ func _hit_events(old_distance: float,dt: float) -> Array[Dictionary]:
 		for o: Dictionary in objects:
 			if consumed.has(o.id) or absf(float(o.z)-start.y)>80.0:
 				continue
-			var from:=enemy_pos(o,old_distance)
-			var to:=enemy_pos(o,distance)
-			var hit:=overlap_interval(start,delta-(to-from),from,object_half(o)+Vector2.ONE)
+			var target_start:=enemy_pos(o,old_distance)
+			var target_end:=enemy_pos(o,distance)
+			var hit:=overlap_interval(start,delta-(target_end-target_start),target_start,object_half(o)+Vector2.ONE)
 			if hit.x>=0.0:
 				hits.append({"time":hit.x,"shot":i,"id":o.id,"kind":o.kind})
 		# Shots terminate at banks/islands, rather than travel through land.
@@ -243,9 +243,9 @@ func _resolve_world(old_player: Vector2,new_player: Vector2,old_distance: float,
 	for o: Dictionary in objects:
 		if consumed.has(o.id) or absf(float(o.z)-old_distance)>100.0:
 			continue
-		var from:=enemy_pos(o,old_distance)
-		var to:=enemy_pos(o,distance)
-		var hit:=overlap_interval(old_player,movement-(to-from),from,object_half(o)+Vector2(R,R))
+		var target_start:=enemy_pos(o,old_distance)
+		var target_end:=enemy_pos(o,distance)
+		var hit:=overlap_interval(old_player,movement-(target_end-target_start),target_start,object_half(o)+Vector2(R,R))
 		if hit.x<0.0:
 			continue
 		if o.kind=="fuel":
@@ -255,14 +255,20 @@ func _resolve_world(old_player: Vector2,new_player: Vector2,old_distance: float,
 	var destroyed_at: Dictionary={}
 	var spent: Dictionary={}
 	var hits:=_hit_events(old_distance,dt)
-	# Resolve fatal contacts before equal-time shots. Do not award hits after death.
+	var cursor: float=0.0
+	# Advance fuel up to each event, so starvation and equal-time collisions
+	# take precedence over a subsequent shot or reward.
 	for event: Dictionary in hits:
-		var when: float=event.time
+		var event_time: float=event.time
 		for id: int in collision_times:
-			if not destroyed_at.has(id) and float(collision_times[id])<=when:
+			if not destroyed_at.has(id) and float(collision_times[id])<=event_time:
 				fatal_at=minf(fatal_at,float(collision_times[id]))
-		if when>=fatal_at:
-			break
+		var until_time:=minf(event_time,fatal_at)
+		if not _advance_fuel(cursor,until_time,dt,fuel_intervals,destroyed_at):
+			return true
+		cursor=until_time
+		if event_time>=fatal_at:
+			return true
 		var shot_index: int=event.shot
 		var id: int=event.id
 		if spent.has(shot_index) or (id>=0 and destroyed_at.has(id)):
@@ -270,7 +276,7 @@ func _resolve_world(old_player: Vector2,new_player: Vector2,old_distance: float,
 		spent[shot_index]=true
 		if id<0:
 			continue
-		destroyed_at[id]=when
+		destroyed_at[id]=event_time
 		if id==0:
 			bridge_destroyed=true
 			bridge_effect=0.25
@@ -285,24 +291,26 @@ func _resolve_world(old_player: Vector2,new_player: Vector2,old_distance: float,
 	for i in range(shots.size()-1,-1,-1):
 		if spent.has(i) or float(shots[i].pos.y)<0.0:
 			shots.remove_at(i)
-	# Fuel stations cannot overlap in generated sectors. Charge only until hit/death.
+	return not _advance_fuel(cursor,minf(1.0,fatal_at),dt,fuel_intervals,destroyed_at) or fatal_at<=1.0
+
+# Disjoint generated stations permit a simple chronological fuel integral.
+func _advance_fuel(begin: float,end: float,dt: float,intervals: Array[Dictionary],destroyed_at: Dictionary) -> bool:
 	var drain:=fuel_drain()*dt
-	var end_time:=minf(1.0,fatal_at)
-	var cursor: float=0.0
+	var cursor: float=begin
 	if energy<=0.0:
-		return true
-	for interval: Dictionary in fuel_intervals:
-		var start: float=minf(end_time,float(interval.start))
-		var stop: float=minf(end_time,minf(float(interval.end),float(destroyed_at.get(interval.id,1.0))))
+		return false
+	for interval: Dictionary in intervals:
+		var start: float=maxf(cursor,float(interval.start))
+		var stop: float=minf(end,minf(float(interval.end),float(destroyed_at.get(interval.id,1.0))))
 		if stop<=start:
 			continue
 		energy-=drain*(start-cursor)
 		if energy<=0.0:
-			return true
+			return false
 		energy=minf(100.0,energy+(FUEL_RATE*dt-drain)*(stop-start))
 		cursor=stop
-	energy=maxf(0.0,energy-drain*(end_time-cursor))
-	return fatal_at<=1.0 or energy<=0.0
+	energy=maxf(0.0,energy-drain*(end-cursor))
+	return energy>0.0
 
 # Lifecycle cancellation is not an intentional brake-and-release gesture.
 func reset_touch_controls() -> void:
