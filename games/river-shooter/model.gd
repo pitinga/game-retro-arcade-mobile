@@ -117,11 +117,11 @@ func reward_once(id: int,value: int) -> void:
 		rewarded[id]=true
 		points(value)
 
-func lose() -> Dictionary:
+func lose(cause: String="collision") -> Dictionary:
 	presentation_event.emit("death",Vector2(x,Y+64))
 	lives-=1
 	if lives<=0:
-		return {"score":score,"progress":sector,"reason":"lost"}
+		return {"score":score,"progress":sector,"reason":"lost","loss_cause":cause}
 	# Retry the same checkpoint and restore hazards; keep score ledger.
 	_reset_attempt()
 	return {}
@@ -344,7 +344,7 @@ static func gesture_speed_at(delta_y: float,origin_y: float) -> float:
 
 func step(input: Dictionary,dt: float,rng: RandomNumberGenerator) -> Dictionary:
 	if energy<=0.0:
-		return lose()
+		return lose("fuel")
 	var direction:=float(int(input.get("right",false))-int(input.get("left",false)))
 	var analog: Dictionary=input.get("analog",{})
 	var touch_active: bool=analog.has("river")
@@ -413,10 +413,10 @@ func step(input: Dictionary,dt: float,rng: RandomNumberGenerator) -> Dictionary:
 		fire_cd=0.24
 		presentation_event.emit("shot",Vector2(x,distance+12.0))
 	if _resolve_world(old_player,Vector2(x,distance),old_distance,dt):
-		return lose()
+		return lose("fuel" if energy<=0.0 else "collision")
 	if distance>=length:
 		if not bridge_destroyed:
-			return lose()
+			return lose("bridge")
 		var old_x:=x
 		var old_energy:=energy
 		var carry:=river_capture

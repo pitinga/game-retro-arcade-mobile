@@ -2,7 +2,7 @@
 
 Coletânea mobile de 10 arcades originais inspirados em mecânicas clássicas. FREE: três jogos completos com publicidade somente entre partidas. PRO: compra única, dez jogos e nenhuma publicidade.
 
-**Status:** baseline M0–M6 integrada; RIVER RΛID piloto exclusivo. R0 documentado, R1 aprovado; R2 integrado após CI aprovada; R3 integrado após CI aprovada; R4 Premium Remaster em validação.
+**Status:** baseline M0–M6 integrada; RIVER RΛID piloto exclusivo. R0 documentado, R1 aprovado; R2 integrado após CI aprovada; R3 integrado após CI aprovada; R4 Premium Remaster integrado; R5 interface em validação.
 
 | Documento | Conteúdo |
 |---|---|
@@ -17,7 +17,7 @@ Coletânea mobile de 10 arcades originais inspirados em mecânicas clássicas. F
 
 ## Desenvolvimento atual — RIVER RΛID
 
-Piloto exclusivo G01, direção Premium Remaster (03). [Especificação visual](docs/RIVER-RAID-VISUAL.md) · [Planejamento](docs/RIVER-RAID-ROADMAP.md). R1 visual aprovado; R2 e R3 integrados após CI. R4 acrescenta arte modular original e áudio; aprovação visual pendente. Os demais nove títulos serão reavaliados após homologação do piloto.
+Piloto exclusivo G01, direção Premium Remaster (03). [Especificação visual](docs/RIVER-RAID-VISUAL.md) · [Planejamento](docs/RIVER-RAID-ROADMAP.md). R1 visual aprovado; R2 e R3 integrados após CI. R4 acrescentou arte modular original e áudio; R5 implementa a interface completa do piloto. Revisões independentes Copilot, aprovação visual e Android físico obrigatórias no R6. Os demais nove títulos serão reavaliados após homologação do piloto.
 
 ## Próxima etapa (marcos anteriores)
 Revisão da baseline e implementação da infraestrutura compartilhada e do G03 (Prism Break) como primeiro vertical slice. Cada PR de jogo deve referenciar os IDs de requisitos e critérios de aceitação do GDD.
