@@ -1,0 +1,11 @@
+# M4 baseline captures
+Source ad20d538a7f5b7de409ed3f8e4e68deae8cb498f, CI 45411831241, job 138507387139. Linux Godot Xvfb, not Android. Before 11:45 review corrections.
+
+- G04-640x360-game.png: `6deec13036972693b8f9e464929eec8802804042`
+- G04-640x360-pause.png: `84b49f204b51df346f238401e10457f66d398c57`
+- G04-800x360-game.png: `d693111e84ba09c1dd16e81c209e659a6296b804`
+- G04-800x360-pause.png: `4f4f62da70abf90acea54ca1413b4dd46e99d9f4`
+- G05-640x360-game.png: `1ce8907a844dce5405b9b2c45c2a01b01fc408e7`
+- G05-640x360-pause.png: `a45c20115a9b06d33946ca1c50f51c299e27b2d3`
+- G05-800x360-game.png: `bd48fbaf613b6800e89af503cee2534819c3b928`
+- G05-800x360-pause.png: `3f39b7b3a67f7edb137841c5f49cb65b2fd347b0`
