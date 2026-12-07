@@ -13,19 +13,25 @@ signal finished(result: Dictionary)
 
 func configure(module: RefCounted, seed_value: int, difficulty: String) -> bool:
 	return session.configure(module,seed_value,difficulty)
+func _reset_model_input() -> void:
+	if session.model!=null and session.model.has_method("reset_touch_controls"):
+		session.model.call("reset_touch_controls")
 func configure_layout(safe: Rect2, landscape: bool, regions: Dictionary) -> void:
 	router.clear()
+	_reset_model_input()
 	fitted = Layout.fit(safe,landscape)
 	touch_regions = regions.duplicate(true)
 func start() -> bool:
 	return session.start()
 func pause_game() -> void:
 	router.clear()
+	_reset_model_input()
 	if session.state == Session.State.RUNNING:
 		session.pause()
 		paused.emit()
 func resume_game() -> bool:
 	router.clear()
+	_reset_model_input()
 	return session.resume()
 func advance_game(delta: float) -> void:
 	if session.state != Session.State.RUNNING:
@@ -35,12 +41,16 @@ func advance_game(delta: float) -> void:
 		router.consume_edges()
 	if session.state == Session.State.RESULT:
 		router.clear()
+		_reset_model_input()
 		finished.emit(session.get_result())
 func _process(delta: float) -> void:
 	advance_game(delta)
 func route_touch(pointer: int, point: Vector2, pressed: bool, canceled: bool = false) -> void:
 	if not pressed or canceled:
+		var canceled_river:=canceled and router.owns_action(pointer,"river")
 		router.release(pointer,canceled)
+		if canceled_river:
+			_reset_model_input()
 		return
 	if session.state != Session.State.RUNNING:
 		return
@@ -59,8 +69,15 @@ func route_drag(pointer: int, point: Vector2) -> void:
 	# Captured drag stays owned even outside the original region; clamp to field.
 	var local := (point-rect.position)/float(fitted.scale)
 	var bounds := rect.size/float(fitted.scale)
-	router.drag(pointer,local.clamp(Vector2.ZERO,bounds))
+	if router.owns_action(pointer,"river"):
+		var area: Rect2=touch_regions["river"]
+		router.drag(pointer,local.clamp(area.position,area.end))
+	else:
+		router.drag(pointer,local.clamp(Vector2.ZERO,bounds))
 func _input(event: InputEvent) -> void:
+	# Native touch already owns the G01 gesture; do not capture its emulated mouse.
+	if touch_regions.has("river") and event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
 	if event is InputEventScreenTouch:
 		route_touch(event.index,event.position,event.pressed,event.canceled)
 	elif event is InputEventScreenDrag:
