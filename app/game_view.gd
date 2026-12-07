@@ -11,6 +11,7 @@ const Polar=preload("res://games/ice-platformer/model.gd")
 const River=preload("res://games/river-shooter/model.gd")
 const RiverRender=preload("res://games/river-shooter/premium_render.gd")
 const RiverAudio=preload("res://games/river-shooter/presentation.gd")
+const RiverUI=preload("res://games/river-shooter/river_ui.gd")
 const Rally=preload("res://games/endurance-racing/model.gd")
 const Brick=preload("res://games/brick-breaker/model.gd")
 const Orbit=preload("res://games/asteroid-shooter/model.gd")
@@ -42,6 +43,8 @@ var run_seed: int=0
 var best_score: int=0
 var control_size: float=1.0
 var overlay_kind: String=""
+var river_confirm_from: String="pause"
+var river_result_new: bool=false
 signal exit_requested
 signal restart_requested
 signal completed(result: Dictionary)
@@ -91,6 +94,9 @@ func _ready() -> void:
 	pause_button=Button.new()
 	pause_button.text="II"
 	pause_button.tooltip_text=t("Pausa","Pause")
+	if game_id=="G01":
+		pause_button.accessibility_name=t("Pausar partida","Pause game")
+		pause_button.accessibility_description=t("Abre o menu de pausa","Opens the pause menu")
 	pause_button.pressed.connect(pause_game)
 	add_child(pause_button)
 	resized.connect(_layout)
@@ -162,6 +168,15 @@ func _layout() -> void:
 	queue_redraw()
 func _place_overlay() -> void:
 	var rect: Rect2=fitted.get("rect",Rect2(Vector2.ZERO,size))
+	if game_id=="G01":
+		var s: float=float(fitted.get("scale",1.0))
+		if s<=0.0:
+			return
+		overlay.scale=Vector2.ONE*s
+		overlay.size=Vector2(316,0)
+		var h: float=overlay.get_combined_minimum_size().y*s
+		overlay.position=rect.position+Vector2((rect.size.x-316*s)/2,maxf(8*s,(rect.size.y-h)/2))
+		return
 	var width:=minf(rect.size.x*0.88,380)
 	overlay.position=rect.position+Vector2((rect.size.x-width)/2,maxf(10,(rect.size.y-overlay.get_combined_minimum_size().y)/2))
 	overlay.size=Vector2(width,0)
@@ -193,13 +208,60 @@ func _overlay(title: String,actions: Array) -> void:
 			river_presentation.suspend()
 		set_process(false)
 	queue_redraw()
+func _river_menu(title: String,lines: Array,actions: Array,art: bool=false,highlight: String="") -> void:
+	_clear_overlay()
+	overlay=VBoxContainer.new()
+	overlay.name="RiverOverlay"
+	add_child(overlay)
+	var panel:=RiverUI.panel(overlay)
+	RiverUI.label(panel,"RIVER RΛID",15,RiverUI.GOLD,true)
+	if art:
+		RiverUI.preview(panel,72)
+	RiverUI.label(panel,title,24,RiverUI.TEXT,true)
+	if not highlight.is_empty():
+		RiverUI.label(panel,highlight,20,RiverUI.GOLD,true)
+	for line: String in lines:
+		RiverUI.label(panel,line,15,RiverUI.TEXT)
+	var buttons: Array[Button]=[]
+	for i in range(actions.size()):
+		var item: Array=actions[i]
+		var b:=RiverUI.action(panel,item[0],item[1],i==0)
+		b.name="Action"+str(i)
+		buttons.append(b)
+	pause_button.disabled=true
+	pause_button.focus_mode=Control.FOCUS_NONE
+	RiverUI.focus_loop(buttons)
+	_place_overlay()
+	overlay.minimum_size_changed.connect(_place_overlay)
+	if is_instance_valid(river_presentation):
+		river_presentation.suspend()
+	set_process(false)
+	queue_redraw()
+
+func _river_tutorial() -> void:
+	overlay_kind="intro"
+	_river_menu(t("Como jogar","How to play"),[
+		t("↔ Arraste para os lados para pilotar.","↔ Drag sideways to steer."),
+		t("↑ Acelere   ↓ Freie","↑ Speed up   ↓ Brake"),
+		t("Mantenha um dedo no rio para atirar.","Hold one finger on the river to fire."),
+		t("FUEL: alinhe, freie e solte o dedo para abastecer sem destruir o posto.","FUEL: align, brake and release to refuel without destroying the station."),
+		t("Destrua as pontes. Evite margens e inimigos.","Destroy bridges. Avoid banks and enemies.")
+	],[[t("Jogar","Play"),_resume],[t("Catálogo","Catalogue"),func(): exit_requested.emit()]],true)
+
+func _river_cancel_confirmation() -> void:
+	if river_confirm_from=="intro":
+		_river_tutorial()
+	else:
+		_on_paused()
+
 func _show_intro() -> void:
 	host.pause_game()
+	if game_id=="G01":
+		_river_tutorial()
+		return
 	overlay_kind="intro"
 	var message:=t("Arraste a raquete. Toque SERVIR.","Drag the paddle. Tap SERVE.")
-	if game_id=="G01":
-		message=t("Arraste para os lados para pilotar, para cima para acelerar e para baixo para frear. Mantenha o dedo no rio para atirar; solte para abastecer sem destruir FUEL. Destrua as pontes.","Drag sideways to steer, up to accelerate and down to brake. Hold a finger on the river to fire; release to refuel without destroying FUEL. Destroy bridges.")
-	elif game_id=="G02":
+	if game_id=="G02":
 		message=t("Acelere, desvie e alcance a meta do dia. AUTO alterna aceleração.","Accelerate, steer and meet the daily goal. AUTO toggles acceleration.")
 	elif game_id=="G04":
 		message=t("Resgate cápsulas e pare na superfície para entregar e recarregar O2.","Rescue pods and stop at the surface to deliver and refill O2.")
@@ -221,27 +283,46 @@ func pause_game() -> void:
 		host.pause_game()
 func _on_paused() -> void:
 	overlay_kind="pause"
+	if game_id=="G01":
+		_river_menu(t("Partida pausada","Game paused"),[t("Setor %d · Pontos %d","Sector %d · Score %d")%[model.sector,model.score]],[[t("Continuar","Resume"),_resume],[t("Reiniciar","Restart"),_confirm_restart],[t("Catálogo","Catalogue"),_confirm_exit]])
+		return
 	_overlay(t("PAUSA","PAUSED"),[[t("Continuar","Resume"),_resume],[t("Reiniciar","Restart"),_confirm_restart],[t("Catálogo","Catalogue"),_confirm_exit]])
 func _resume() -> void:
 	overlay_kind=""
 	_clear_overlay()
 	host.resume_game()
 	if game_id=="G01":
+		pause_button.disabled=false
+		pause_button.focus_mode=Control.FOCUS_ALL
+		pause_button.release_focus()
 		set_process(host.session.state==Session.State.RUNNING)
 		if is_processing() and is_instance_valid(river_presentation):
 			river_presentation.resume()
 		queue_redraw()
 func _confirm_restart() -> void:
+	if game_id=="G01":
+		river_confirm_from=overlay_kind
+		overlay_kind="confirm"
+		_river_menu(t("Reiniciar a partida?","Restart game?"),[t("O progresso desta partida será perdido.","Progress in this run will be lost.")],[[t("Cancelar","Cancel"),_river_cancel_confirmation],[t("Reiniciar","Restart"),func(): restart_requested.emit()]])
+		return
 	overlay_kind="confirm"
 	_overlay(t("Reiniciar a partida?","Restart game?"),[[t("Confirmar","Confirm"),func(): restart_requested.emit()],[t("Cancelar","Cancel"),_on_paused]])
 func _confirm_exit() -> void:
+	if game_id=="G01":
+		river_confirm_from=overlay_kind
+		overlay_kind="confirm"
+		_river_menu(t("Abandonar a partida?","Leave game?"),[t("A partida atual será encerrada sem registrar a pontuação.","The current run will end without recording its score.")],[[t("Cancelar","Cancel"),_river_cancel_confirmation],[t("Sair ao catálogo","Exit to catalogue"),func(): exit_requested.emit()]])
+		return
 	overlay_kind="confirm"
 	_overlay(t("Abandonar a partida?","Leave game?"),[[t("Confirmar","Confirm"),func(): exit_requested.emit()],[t("Cancelar","Cancel"),_on_paused]])
 func back() -> void:
 	if _complete:
 		exit_requested.emit()
 	elif overlay_kind=="confirm":
-		_on_paused()
+		if game_id=="G01":
+			_river_cancel_confirmation()
+		else:
+			_on_paused()
 	elif overlay_kind in ["intro","pause"]:
 		_confirm_exit()
 	else:
@@ -252,9 +333,26 @@ func _on_result(result: Dictionary) -> void:
 	_complete=true
 	pause_button.disabled=true
 	result["seed"]=run_seed
-	best_score=maxi(best_score,int(result.get("score",0)))
+	var previous_best:=best_score
+	if game_id!="G01":
+		best_score=maxi(best_score,int(result.get("score",0)))
 	completed.emit(result)
 	overlay_kind="result"
+	if game_id=="G01":
+		var score: int=int(result.get("score",0))
+		var saved: bool=bool(result.get("record_saved",false))
+		best_score=int(result.get("stored_best",previous_best))
+		river_result_new=saved and score>previous_best and best_score==score
+		var cause: String=t("Colisão","Collision")
+		match str(result.get("loss_cause","collision")):
+			"fuel": cause=t("Combustível esgotado","Out of fuel")
+			"bridge": cause=t("Ponte não destruída","Bridge not destroyed")
+		var lines: Array=[cause,t("Setor: %d · %s","Sector: %d · %s")%[int(result.get("progress",1)),RiverUI.difficulty_name(difficulty,language=="pt")],t("Recorde: %d","Best: %d")%best_score]
+		if not saved:
+			lines.append(t("Não foi possível salvar o recorde.","Could not save the record."))
+		var heading: String=t("NOVO RECORDE!","NEW BEST!") if river_result_new else t("Fim de jogo","Game over")
+		_river_menu(heading,lines,[[t("Jogar novamente","Play again"),func(): restart_requested.emit()],[t("Catálogo","Catalogue"),func(): exit_requested.emit()]],false,t("PONTOS  %d","SCORE  %d")%score)
+		return
 	var won: bool=result.get("reason","")=="victory"
 	var reason:=t("Vitória","Victory") if won else (t("Derrota","Defeat") if result.get("reason","lost")=="lost" else str(result.get("reason","")))
 	_overlay((t("VITÓRIA","VICTORY") if won else t("FIM DE JOGO","GAME OVER"))+"\n"+reason+" · "+t("Pontos: ","Score: ")+str(result.get("score",0))+"\n"+t("Recorde: ","Best: ")+str(best_score)+"\nSeed: "+str(run_seed),[[t("Repetir","Play again"),func(): restart_requested.emit()],[t("Catálogo","Catalogue"),func(): exit_requested.emit()]])

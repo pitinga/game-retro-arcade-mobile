@@ -525,7 +525,87 @@ func test_river_premium() -> void:
 	check(events.has("death"),"R4 actual death event")
 	print("R4 premium asset, audio and event checks; cumulative failures=",failures)
 
+func test_river_r5() -> void:
+	var app: Control=(load("res://app/main.tscn") as PackedScene).instantiate()
+	app.storage.path="user://r5-test-"+str(Time.get_ticks_usec())+".json"
+	root.add_child(app)
+	await process_frame
+	app.storage.prefs.language="pt"
+	app.storage.prefs.music=false
+	app.storage.prefs.effects=false
+	app.storage.records={"G01:easy:1":100,"G01:normal:1":200,"G01:hard:1":300}
+	app._catalog()
+	var card: Button=app.find_child("RiverCard",true,false)
+	check(card!=null and card.icon!=null and card.text.contains("RIVER RΛID") and card.text.contains("GRÁTIS"),"R5 card identity/free art")
+	app._details("G01")
+	var option: OptionButton=app.find_child("RiverDifficulty",true,false)
+	var record: Label=app.find_child("RiverBest",true,false)
+	check(option!=null and record!=null,"R5 details nodes")
+	if option!=null and record!=null:
+		option.select(2)
+		option.item_selected.emit(2)
+		check(app.level=="hard" and record.text.contains("300"),"R5 difficulty updates record")
+	app._start_game("G01")
+	await process_frame
+	var view: Control=app.active_game
+	view.host.set_process(false)
+	check(view.overlay_kind=="intro" and view.host.session.state==Session.State.PAUSED and view.pause_button.disabled,"R5 tutorial paused")
+	check(view.overlay.get_global_rect().end.y<=view.fitted.rect.end.y+1.0,"R5 tutorial fits")
+	check(view.overlay.is_ancestor_of(root.gui_get_focus_owner()),"R5 modal focus")
+	view.back()
+	check(view.overlay_kind=="confirm","R5 Back from tutorial confirms")
+	view.back()
+	check(view.overlay_kind=="intro","R5 cancel returns to tutorial")
+	view._resume()
+	check(view.host.session.state==Session.State.RUNNING and not view.pause_button.disabled,"R5 resume")
+	view.back()
+	check(view.overlay_kind=="pause" and not view.is_processing(),"R5 Back pauses")
+	view._confirm_restart()
+	view.back()
+	check(view.overlay_kind=="pause","R5 restart cancel")
+	view._confirm_exit()
+	view.back()
+	check(view.overlay_kind=="pause","R5 exit cancel")
+	check(app.storage.records.get("G01:hard:1")==300,"R5 no record on pause/abandon")
+	view._resume()
+	view.model.energy=0.0
+	view.model.lives=1
+	view.model.score=400
+	view.host.advance_game(1.0/60.0)
+	check(view.overlay_kind=="result" and view.river_result_new and view.best_score==400,"R5 true new record")
+	check(view.host.session.get_result().loss_cause=="fuel","R5 localized loss cause source")
+	check(app.storage.records.get("G01:hard:1")==400 and app.storage.records.get("G01:easy:1")==100,"R5 difficulty isolation")
+	var previous: int=view.best_score
+	view._on_result({"score":900,"reason":"lost"})
+	check(view.best_score==previous,"R5 duplicate result ignored")
+	app.storage.load_data()
+	check(app.storage.records.get("G01:hard:1")==400,"R5 record reload")
+	app.storage.prefs.language="en"
+	app._details("G01")
+	await process_frame
+	record=app.find_child("RiverBest",true,false)
+	check(record!=null and record.text=="Best: 400","R5 EN details")
+	app._start_game("G01")
+	await process_frame
+	view=app.active_game
+	view.host.set_process(false)
+	view._resume()
+	var saved_path: String=app.storage.path
+	app.storage.path="user://missing-r5-parent-"+str(Time.get_ticks_usec())+"/record.json"
+	view.model.energy=0.0
+	view.model.lives=1
+	view.model.score=500
+	view.host.advance_game(1.0/60.0)
+	check(not view.river_result_new and view.best_score==400,"R5 failed persistence not a new best")
+	app.storage.path=saved_path
+	app.queue_free()
+	await process_frame
+	for suffix: String in ["",".bak",".tmp",".bak.tmp"]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(saved_path+suffix))
+	print("R5 interface, localization, navigation and persistence checks; cumulative failures=",failures)
+
 func run() -> void:
+	await test_river_r5()
 	test_river_premium()
 	test_river_geometry_r3()
 	test_river_r2()
