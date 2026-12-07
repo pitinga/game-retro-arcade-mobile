@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Impedir distribuição pública de builds
         run: |
@@ -138,9 +138,7 @@ jobs:
           timeout 90s xvfb-run -a -s "-screen 0 1600x1200x24" godot --path . --script res://tests/capture_m6.gd
           test "$(find build/screenshots -name 'G*-*.png' | wc -l)" -eq 54
           test "$(find build/screenshots -name '*.png' | wc -l)" -eq 66
-          for f in build/screenshots/*.png; do
-            echo "SCREENSHOT:$(basename "$f"):$(base64 -w0 "$f")"
-          done
+          echo 'Validated 66 screenshot files; use Capture game screenshots for persistent visual evidence.'
 
       - name: Configurar exportador Android do Godot
         shell: bash
