@@ -142,7 +142,7 @@ func _road(c: CanvasItem,m: RefCounted,world: Rect2,is_span: bool) -> void:
 				if bolt.has_area():
 					c.draw_rect(bolt,Color("#d4dfd4"))
 
-func draw(c: CanvasItem,m: RefCounted,reduced: bool,fx: Array[Dictionary],portuguese: bool) -> void:
+func draw(c: CanvasItem,m: RefCounted,reduced: bool,fx: Array[Dictionary],portuguese: bool,refueling: bool) -> void:
 	# Tile is anchored to world distance, not elapsed real time; pause is static.
 	c.draw_texture_rect_region(Water,FIELD,Rect2(0,fposmod(-m.distance,64.0),360,576),Color.WHITE,false,false)
 	_land(c,m)
@@ -197,9 +197,9 @@ func draw(c: CanvasItem,m: RefCounted,reduced: bool,fx: Array[Dictionary],portug
 		var center: Vector2=m.bridge_center()
 		var p:=Vector2(center.x,64+m.screen_y(center.y))
 		sprite(c,"blast1",p,Vector2(24,24),FIELD,Color(1,1,1,0.6))
-	_hud(c,m,portuguese)
+	_hud(c,m,portuguese,refueling)
 
-func _hud(c: CanvasItem,m: RefCounted,pt: bool) -> void:
+func _hud(c: CanvasItem,m: RefCounted,pt: bool,refueling: bool) -> void:
 	c.draw_rect(Rect2(0,0,360,64),INK)
 	c.draw_rect(Rect2(5,5,92,54),Color("#17263a"))
 	c.draw_rect(Rect2(100,5,86,54),Color("#17263a"))
@@ -212,12 +212,14 @@ func _hud(c: CanvasItem,m: RefCounted,pt: bool) -> void:
 	_text(c,Vector2(195,19),"FUEL",11)
 	c.draw_rect(Rect2(194,27,90,18),Color("#384a59"))
 	var amount: float=clampf(float(m.energy)/100.0,0.0,1.0)
-	var color:=Color("#de604c") if m.energy<=25.0 else GOLD
+	var color:=Color("#de604c") if m.energy<=25.0 else (Color("#9fdab1") if refueling else GOLD)
 	c.draw_rect(Rect2(196,29,86.0*amount,14),color)
 	for mark in [0.25,0.5,0.75]:
 		c.draw_line(Vector2(196+86*mark,29),Vector2(196+86*mark,43),INK,1)
 	if m.energy<=25.0:
 		_text(c,Vector2(195,57),"! BAIXO" if pt else "! LOW",10,Color("#ffab86"))
+	elif refueling:
+		_text(c,Vector2(195,57),"+ ABAST." if pt else "+ REFUEL",10,Color("#a9e3c0"))
 	else:
 		_text(c,Vector2(195,57),"%d%%"%roundi(m.energy),10)
 	c.draw_line(Vector2(0,63),Vector2(360,63),Color("#bbac77"),1)

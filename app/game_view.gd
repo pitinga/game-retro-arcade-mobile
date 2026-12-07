@@ -411,7 +411,7 @@ func _draw_shield() -> void:
 
 func _draw_river() -> void:
 	if river_render!=null and is_instance_valid(river_presentation):
-		river_render.draw(self,model,river_reduced,river_presentation.fx,language!="en")
+		river_render.draw(self,model,river_reduced,river_presentation.fx,language!="en",river_presentation.fuel_flash>0.0)
 
 func road_point(z: float,lateral: float) -> Vector2:
 	var depth:=clampf(1.0-z/150.0,0,1)

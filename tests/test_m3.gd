@@ -492,6 +492,7 @@ func test_river_premium() -> void:
 		var frame: Rect2=Premium.FRAMES[name]
 		check(Rect2(Vector2.ZERO,atlas.get_size()).encloses(frame),"R4 atlas bounds "+name)
 	check(Premium.FRAMES.fuel.size*2==River.FUEL_HALF*2,"R4 FUEL art bounds match collision")
+	check(Premium.Water.get_size()==Vector2(64,64),"R4 repeat tile dimensions")
 	for kind: String in ["shot","impact","bridge","death","fuel","low","engine","music","checkpoint"]:
 		var sound:=Presentation._stream(kind)
 		check(sound.mix_rate==16000 and sound.data.size()>0 and sound.data.size()%2==0,"R4 synthesized audio "+kind)
@@ -506,6 +507,8 @@ func test_river_premium() -> void:
 	for i in range(20):
 		presentation.on_event("impact",Vector2(180,100))
 	check(presentation.fx.size()==12,"R4 bounded effects")
+	presentation.on_event("fuel",Vector2(180,100))
+	check(presentation.fuel_flash>0.0,"R4 temporal refuel visual feedback")
 	presentation.suspend()
 	presentation.on_event("impact",Vector2(180,100))
 	check(not presentation.active and presentation.fx.size()==12,"R4 pause suppresses events")

@@ -20,5 +20,5 @@ Author attribution: pitinga project, ChatGPT-assisted source. No third-party con
 Git blob SHA (immutable source content):
 - `assets/river-shooter/atlas.svg`: `44b9b16af683bc1f25e70732da6fbd872cc8f6ca`
 - `assets/river-shooter/water.svg`: `69182c4aecb6d7bd2fa08027d18d9538e5a1eaa4`
-- `games/river-shooter/premium_render.gd`: `25a607a8378ae9530e5acad59134fa7c053c29e3`
-- `games/river-shooter/presentation.gd`: `f8e70fd19fc331b44fb3fdd334d8a867a02c74cb`
+- `games/river-shooter/premium_render.gd`: `3da66e537625fda8347af2b2ff1880aabb692cc7`
+- `games/river-shooter/presentation.gd`: `2bfe27fca6f1a22214725dfecf1e518dd568870a`

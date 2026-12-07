@@ -9,6 +9,7 @@ var active: bool=false
 var players: Dictionary={}
 var fx: Array[Dictionary]=[]
 var fuel_cd: float=0.0
+var fuel_flash: float=0.0
 var low_cd: float=0.0
 
 func setup(effects: bool,music: bool,reduce_motion: bool) -> void:
@@ -92,6 +93,8 @@ func suspend() -> void:
 func on_event(kind: String,point: Vector2) -> void:
 	if not active:
 		return
+	if kind=="death":
+		fx.clear()
 	if kind in ["impact","bridge","death"]:
 		if fx.size()>=12:
 			fx.pop_front()
@@ -99,6 +102,7 @@ func on_event(kind: String,point: Vector2) -> void:
 	if kind=="checkpoint":
 		fx.clear()
 	if kind=="fuel":
+		fuel_flash=0.20
 		if fuel_cd<=0.0:
 			_play(kind)
 			fuel_cd=0.35
@@ -109,6 +113,7 @@ func advance(dt: float,m: RefCounted) -> void:
 	if not active:
 		return
 	fuel_cd=maxf(0.0,fuel_cd-dt)
+	fuel_flash=maxf(0.0,fuel_flash-dt)
 	low_cd=maxf(0.0,low_cd-dt)
 	if m.energy<=25.0 and low_cd<=0.0:
 		_play("low")
