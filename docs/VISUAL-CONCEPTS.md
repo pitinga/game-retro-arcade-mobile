@@ -29,27 +29,9 @@ Arcade contemporâneo com pixel art de alta legibilidade; nostalgia na linguagem
 ```
 Cards com thumbnail própria, nome legível, cadeado somente bloqueados, scroll vertical. PRO remove CTA e cadeados. Sem banner sobre card. Tela de detalhes: hero thumbnail, regras, dificuldade segmentada, recorde, jogar/upgrade. Resultado: números em destaque, repetir e catálogo; sem modal publicitário durante gameplay.
 
-## G01 — Canyon Wings · FREE · retrato
-```text
-┌──────────────────────┐
-│ 04280   SETOR 3   II │
-│ Energia ███████░  ⏸ │
-├──────────────────────┤
-│ ▲ rocha  ~~~~  rocha │
-│ ██╲    ◈    ◈    ╱██ │
-│ ███╲  rota A/B  ╱███ │
-│ ████│    ◇     │████ │
-│ ███╱ ~   ↑   ~ ╲████ │
-│ ██╱     [E]     ╲███ │
-│ █│  ~    ▲     ~ │██ │
-│ █│      /_\      │██ │
-│ ██╲  ~       ~  ╱███ │
-├──────────────────────┤
-│ [← ARRASTE →]  [●]   │
-│ [− FREIO] [+ BOOST]  │
-└──────────────────────┘
-```
-Paleta: água #184C79, margem #E2B48B, vegetação #3D7862, aeronave #E9F2FF, energia #7EF4DA, perigo #FF865A. Cânion visto de cima, forma sinuosa com ilhas e luz diagonal; faróis de rota com ícone e setas, sem ponte ou portão transversal. Aeronave branca/teal, drones losangulares laranja, células com ícone E e halo. Esteira aquática e partículas discretas, indicação de rota segura. Arte: tiles de rocha/água, três drones, farol, células, aeronave em inclinação, projéteis e HUD.
+## G01 — RIVER RΛID · FREE · retrato
+
+A referência atual e normativa de direção visual é [RIVER RΛID — Especificação visual](RIVER-RAID-VISUAL.md), aprovada como 03 Premium Remaster em 07/12/2026. Sem faixa inferior de controles, HUD compacto superior, avião amarelo, rio azul, margens com árvores/pedras espaçadas, barcos/helicópteros/jatos, FUEL retangular estreito dentro do rio, ponte destrutível. Dedo ativo dispara; arrasto XY controla direção/velocidade. O wireframe anterior de Canyon Wings foi substituído; os demais jogos são referências históricas até revisão da seleção.
 
 ## G02 — Horizon Rally · FREE · retrato
 ```text
@@ -205,7 +187,7 @@ Paleta: céu #18243D, aurora #4CC6A7, habitats #BDDEEA, lançadores #E7C77D, ame
 ## Matriz de assets mínimos (todos originais)
 | Jogo | Personagens/veículos | Mundo | Feedback e HUD |
 |---|---|---|---|
-| G01 | aeronave, drones | cânions, faróis | energia, setor, tiros |
+| G01 | aeronave amarela, barcos, helicópteros, jatos | rio, margens, FUEL, ponte | combustível, vidas, score, tiros |
 | G02 | carro + rivais | pista, céu/clima | meta, tempo, integridade |
 | G03 | paddle, bola | prismas, 30 padrões | HP, serve, power-ups |
 | G04 | veículo, drones, cápsulas | recifes, doca | O2, carga, pulso |

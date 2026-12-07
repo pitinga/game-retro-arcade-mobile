@@ -15,7 +15,11 @@ Coletânea mobile de 10 arcades originais inspirados em mecânicas clássicas. F
 ## Revisão M0
 [Resposta aos achados e gates](docs/REVIEW-RESPONSE.md) · [ADR-001](docs/adr/001-stack.md) · [Matriz de similaridade](docs/research/SIMILARITY.md)
 
-## Próxima etapa
+## Desenvolvimento atual — RIVER RΛID
+
+Piloto exclusivo G01, direção Premium Remaster (03). [Especificação visual](docs/RIVER-RAID-VISUAL.md) · [Planejamento](docs/RIVER-RAID-ROADMAP.md). Regras clássicas e gestos aprovados; implementação ainda pendente. Os demais nove títulos serão reavaliados após homologação do piloto.
+
+## Próxima etapa (marcos anteriores)
 Revisão da baseline e implementação da infraestrutura compartilhada e do G03 (Prism Break) como primeiro vertical slice. Cada PR de jogo deve referenciar os IDs de requisitos e critérios de aceitação do GDD.
 
 Nomes de trabalho sujeitos a aprovação de marca. Sem ROMs, código, mapas, gráficos, sons ou identidade de jogos proprietários incorporados. Referências históricas são apenas para pesquisa. Publicação depende de validação jurídica, marca, políticas da loja, licenças e QA.
