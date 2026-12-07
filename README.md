@@ -2,7 +2,7 @@
 
 Coletânea mobile de 10 arcades originais inspirados em mecânicas clássicas. FREE: três jogos completos com publicidade somente entre partidas. PRO: compra única, dez jogos e nenhuma publicidade.
 
-**Status:** baseline M0–M6 integrada; RIVER RΛID piloto exclusivo. R0 documentado, R1 aprovado; R2 candidato a validar.
+**Status:** baseline M0–M6 integrada; RIVER RΛID piloto exclusivo. R0 documentado, R1 aprovado; R2 integrado após CI aprovada; R3.1–R3.4 implementados em candidato de integração, aguardando CI.
 
 | Documento | Conteúdo |
 |---|---|

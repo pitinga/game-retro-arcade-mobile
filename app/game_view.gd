@@ -179,7 +179,7 @@ func _show_intro() -> void:
 	overlay_kind="intro"
 	var message:=t("Arraste a raquete. Toque SERVIR.","Drag the paddle. Tap SERVE.")
 	if game_id=="G01":
-		message=t("Arraste para os lados para pilotar, para cima para acelerar e para baixo para frear. Mantenha o dedo no rio para atirar; solte para parar.","Drag sideways to steer, up to accelerate and down to brake. Hold a finger on the river to fire; release to stop.")
+		message=t("Arraste para os lados para pilotar, para cima para acelerar e para baixo para frear. Mantenha o dedo no rio para atirar; solte para abastecer sem destruir FUEL. Destrua as pontes.","Drag sideways to steer, up to accelerate and down to brake. Hold a finger on the river to fire; release to refuel without destroying FUEL. Destroy bridges.")
 	elif game_id=="G02":
 		message=t("Acelere, desvie e alcance a meta do dia. AUTO alterna aceleração.","Accelerate, steer and meet the daily goal. AUTO toggles acceleration.")
 	elif game_id=="G04":
@@ -389,10 +389,17 @@ func _draw_shield() -> void:
 func _draw_river() -> void:
 	var left:=PackedVector2Array([Vector2(0,64)])
 	var right:=PackedVector2Array([Vector2(360,64)])
-	for sy in range(0,int(River.H)+1,8):
-		var lane: Vector2=model.corridor(model.distance+River.Y-float(sy))
+	var island_left:=PackedVector2Array()
+	var island_right:=PackedVector2Array()
+	for sy in range(0,int(River.H)+1,4):
+		var z: float=model.distance+River.Y-float(sy)
+		var lane: Vector2=model.corridor(z)
 		left.append(Vector2(lane.x-lane.y/2,64+sy))
 		right.append(Vector2(lane.x+lane.y/2,64+sy))
+		var island: Vector2=model.geometry.island_at(z)
+		if island.y>0.0:
+			island_left.append(Vector2(island.x-island.y/2,64+sy))
+			island_right.append(Vector2(island.x+island.y/2,64+sy))
 	left.append(Vector2(0,64+River.H))
 	right.append(Vector2(River.W,64+River.H))
 	draw_rect(Rect2(0,64,River.W,River.H),Color("#0758A6"))
@@ -401,27 +408,53 @@ func _draw_river() -> void:
 	for i in range(1,left.size()-2):
 		draw_line(left[i],left[i+1],Color("#C79A60"),2)
 		draw_line(right[i],right[i+1],Color("#C79A60"),2)
+	if island_left.size()>=2:
+		island_right.reverse()
+		island_left.append_array(island_right)
+		draw_colored_polygon(island_left,Color("#79B522"))
+		draw_polyline(island_left,Color("#C79A60"),2)
+	# The road continues across both banks. Only its water span is destroyed.
+	var world_roads: Array[Rect2]=model.geometry.land_roads()
+	var span: Rect2=model.geometry.bridge_span()
+	if not model.bridge_destroyed:
+		world_roads.append(span)
+	for road: Rect2 in world_roads:
+		var road_rect:=Rect2(road.position.x,64+model.screen_y(road.end.y),road.size.x,road.size.y).intersection(Rect2(0,64,River.W,River.H))
+		if road_rect.has_area():
+			draw_rect(road_rect,Color("#5C626C"))
+			draw_line(Vector2(road_rect.position.x,road_rect.get_center().y),Vector2(road_rect.end.x,road_rect.get_center().y),Color("#D9D1B0"),1)
+	if model.bridge_destroyed and model.bridge_effect>0.0:
+		var center:=Vector2(span.get_center().x,64+model.screen_y(span.get_center().y))
+		if center.y>84 and center.y<620:
+			draw_arc(center,16.0+24.0*(1.0-model.bridge_effect/0.25),0,TAU,24,GOLD,3)
 	for item: Dictionary in model.objects:
 		if model.consumed.has(item.id):
 			continue
-		var sy: float=model.screen_y(item.z)
-		if sy<14 or sy>River.H-14:
+		var world: Vector2=model.enemy_pos(item,model.distance)
+		var p:=Vector2(world.x,64+model.screen_y(world.y))
+		var half: Vector2=model.object_half(item)
+		if p.y+half.y<64 or p.y-half.y>640 or p.x+half.x<0 or p.x-half.x>360:
 			continue
-		var p:=Vector2(item.get("draw_x",item.x),sy+64)
-		if item.kind=="energy":
-			draw_rect(Rect2(p-Vector2(10,11),Vector2(20,22)),MINT)
-			draw_rect(Rect2(p-Vector2(10,11),Vector2(20,22)),WHITE,false,2)
-			_txt(p+Vector2(-5,5),"+",16,BG)
-		elif item.kind=="beacon":
-			draw_colored_polygon(PackedVector2Array([p+Vector2(0,-12),p+Vector2(10,0),p+Vector2(0,12),p+Vector2(-10,0)]),GOLD)
-		else:
-			draw_colored_polygon(PackedVector2Array([p+Vector2(-12,-8),p+Vector2(12,-8),p+Vector2(7,9),p+Vector2(-7,9)]),Color("#F9A69E"))
-			draw_rect(Rect2(p-Vector2(4,3),Vector2(8,6)),BG)
+		if item.kind=="fuel":
+			var rect:=Rect2(p-half,half*2).intersection(Rect2(0,64,360,576))
+			draw_rect(rect,Color("#E9EFE0"))
+			draw_rect(rect,Color("#B64533"),false,2)
+			if p.y>104 and p.y<600:
+				_txt(p+Vector2(-13,4),"FUEL",11,BG)
+		elif item.kind=="boat" and p.y-half.y>=64 and p.y+half.y<=640:
+			draw_colored_polygon(PackedVector2Array([p+Vector2(0,-18),p+Vector2(11,-4),p+Vector2(11,14),p+Vector2(-11,14),p+Vector2(-11,-4)]),Color("#E7A77C"))
+			draw_rect(Rect2(p-Vector2(5,5),Vector2(10,12)),BG)
+		elif item.kind=="helicopter" and p.y-half.y>=64 and p.y+half.y<=640:
+			draw_rect(Rect2(p-Vector2(6,10),Vector2(12,20)),Color("#C3CED3"))
+			draw_line(p-Vector2(16,0),p+Vector2(16,0),Color("#EEE9C8"),3)
+			draw_line(p,p+Vector2(0,10),BG,2)
+		elif item.kind=="jet" and p.y-half.y>=64 and p.y+half.y<=640:
+			var d: float=item.side
+			draw_colored_polygon(PackedVector2Array([p+Vector2(17*d,0),p+Vector2(-5*d,-10),p+Vector2(-17*d,-6),p+Vector2(-10*d,0),p+Vector2(-17*d,6),p+Vector2(-5*d,10)]),Color("#E8B2A9"))
 	for shot: Dictionary in model.shots:
 		var p: Vector2=shot.pos+Vector2(0,64)
-		draw_line(p,p+Vector2(0,8),WHITE,2)
-	for shot: Dictionary in model.hostile:
-		draw_circle(Vector2(shot.pos)+Vector2(0,64),4,Color("#FF9B72"))
+		if p.y>=64 and p.y<=632:
+			draw_line(p,p+Vector2(0,8),WHITE,2)
 	var plane:=Vector2(model.x,River.Y+64)
 	draw_colored_polygon(PackedVector2Array([plane+Vector2(0,-15),plane+Vector2(15,10),plane+Vector2(0,5),plane+Vector2(-15,10)]),GOLD)
 	draw_line(plane+Vector2(0,-8),plane+Vector2(0,7),Color("#20557E"),3)
