@@ -1,5 +1,5 @@
 extends RefCounted
-## Candidate R3.1 world-space geometry. No render nodes, no gameplay RNG mutation.
+## R3 world-space geometry. No render nodes, no gameplay RNG mutation.
 ## x grows right; z grows forward. A Vector2 interval stores inclusive x endpoints.
 const W: float=360.0
 const SEG: float=154.6666666667
@@ -31,8 +31,12 @@ func generate(seed_value: int,sector_index: int,start_center: float=180.0) -> vo
 		var center:=clampf(start_center if i==0 else centers[i-1]+rng.randf_range(-12.0,12.0),W/2.0-margin,W/2.0+margin)
 		widths.append(width)
 		centers.append(center)
+	# A symmetric approach and a continuous neutral sector seam.
+	for index: int in [0,count-2,count-1,count,count+1,count+2,count+3]:
+		centers[index]=180.0
+		widths[index]=320.0
 	bridge_z=length-SEG
-	bridge_center=_base_lane(bridge_z).x
+	bridge_center=180.0
 	fork_z=length*0.5 if sector_index>=3 else -1.0
 
 func _base_lane(z: float) -> Vector2:

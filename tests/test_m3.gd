@@ -25,7 +25,10 @@ func replay(script: GDScript,fps: int) -> String:
 	var fields: Dictionary={}
 	for prop: Dictionary in s.model.get_property_list():
 		if int(prop.usage)&PROPERTY_USAGE_SCRIPT_VARIABLE:
-			fields[prop.name]=s.model.get(prop.name)
+			if script==River and prop.name=="geometry":
+				fields[prop.name]=[s.model.geometry.centers,s.model.geometry.widths,s.model.geometry.bridge_z,s.model.geometry.fork_z]
+			else:
+				fields[prop.name]=s.model.get(prop.name)
 	var h:=HashingContext.new()
 	h.start(HashingContext.HASH_SHA256)
 	h.update(var_to_bytes([s.tick,s.rng.state,fields,s.get_result()]))
@@ -253,7 +256,7 @@ func river_geometry_route(g: RefCounted,side: int) -> bool:
 		previous_z=z
 	return true
 
-func test_river_geometry_r3_candidate() -> void:
+func test_river_geometry_r3() -> void:
 	var g:=RiverGeometry.new()
 	var duplicate:=RiverGeometry.new()
 	var valid: int=0
@@ -279,76 +282,211 @@ func test_river_geometry_r3_candidate() -> void:
 		if g.fork_z>=0.0:
 			ok=ok and g.water_at(g.fork_z).size()==2
 		ok=ok and river_geometry_route(g,-1) and river_geometry_route(g,1)
-		check(ok,"R3.1 candidate geometry/route seed %d sector %d"%[seed_value,sector_index])
+		check(ok,"R3.1 geometry/route seed %d sector %d"%[seed_value,sector_index])
 		if ok:
 			valid+=1
-	print("R3.1 GEOMETRY CANDIDATE SUMMARY ",valid,"/1000")
+	print("R3.1 GEOMETRY SUMMARY ",valid,"/1000")
 
-func run() -> void:
-	test_river_geometry_r3_candidate()
-	test_river_r2()
-	await test_river_events()
+func fixture_river() -> RefCounted:
 	var r:=River.new()
-	for seed in range(1000):
-		rng.seed=seed
-		r.create(rng,["easy","normal","hard"][seed%3])
-		r.sector=3
-		r.generate_sector(rng,180)
-		for i in range(r.centers.size()-1):
-			check(absf(r.centers[i+1]-r.centers[i])<=36.001 and r.widths[i]>=0.32*River.W,"AC-G01-01 continuous lane")
-		var last: float=0
-		for o: Dictionary in r.objects:
-			if o.kind=="energy":
-				check(absf(float(o.x)-r.corridor(o.z).x)<=r.corridor(o.z).y/2-River.R and float(o.z)-last<=0.73*River.H,"AC-G01-01 reachable cell interval")
-				last=o.z
-		check(r.length-last<=0.73*River.H,"AC-G01-01 final energy interval")
+	rng.seed=42
 	r.create(rng,"normal")
-	r.sector=3
-	r.generate_sector(rng,180)
-	var before_lives:=r.lives
-	for tick in range(3600):
-		var desired:=r.corridor(r.distance).x
-		r.step({"left":r.x>desired+5,"right":r.x<desired-5},1.0/60,rng)
-		if r.lives<before_lives:
-			break
-	check(r.lives<before_lives,"M3-002 central autopilot loses life")
-	r.create(rng,"normal")
+	r.objects.clear()
+	r.centers.fill(180.0)
+	r.widths.fill(320.0)
+	r.immune=0.0
+	return r
+
+func fuel_fixture(speed: String) -> float:
+	var r:=fixture_river()
+	r.energy=40.0
+	r.objects.append({"id":1,"kind":"fuel","x":180.0,"z":120.0,"side":1.0})
+	var start_energy: float=r.energy
+	while r.distance<180.0:
+		r.step({"down":speed=="slow","up":speed=="fast"},1.0/60,rng)
+	return r.energy-start_energy
+
+func test_river_world() -> void:
+	var r:=fixture_river()
 	r.points(8000)
-	check(r.lives==4,"M3-004 bonus life")
-	r.energy=100
+	check(r.lives==4,"R3 bonus life")
+	r.energy=100.0
 	r.step({"up":true},1.0/60,rng)
-	check(r.energy<100-5.0/60,"M3-004 boost drain")
-	r.immune=0
-	r.x=-100
-	r.energy=0
-	var old_lives:=r.lives
+	check(r.energy<100-5.0/60,"R3 boost consumption")
+	r.energy=0.0
+	r.x=-100.0
+	var old_lives: int=r.lives
 	r.step({},1.0/60,rng)
-	check(r.lives==old_lives-1 and r.distance==0 and r.energy==100,"M3-004 simultaneous death/respawn")
-	r.create(rng,"normal")
-	r.energy=95
-	var cell: Dictionary=r.objects[0]
-	r.collect(cell)
-	r.collect(cell)
-	check(r.energy==100 and r.score==20,"AC-G01-02 saturate and no repeat")
-	r.lose()
-	r.collect(cell)
-	check(r.score==20,"AC-G01-03 checkpoint no score farm")
-	r.energy=0
+	check(r.lives==old_lives-1 and r.distance==0.0 and r.energy==100.0,"R3 one death / safe retry")
+	r.energy=0.0
 	r.lives=1
-	check(not r.step({},1.0/60,rng).is_empty() and r.lives==0,"AC-G01-03 energy terminal")
-	r.create(rng,"normal")
-	r.distance=r.length-0.1
-	r.x=r.corridor(r.distance).x+12
-	var old_x:=r.x
+	check(not r.step({},1.0/60,rng).is_empty() and r.lives==0,"R3 terminal fuel")
+	r=fixture_river()
+	r.energy=70.0
+	r.objects.append({"id":1,"kind":"fuel","x":180.0,"z":0.0,"side":1.0})
 	r.step({},1.0/60,rng)
-	check(r.sector==2 and r.score==450 and absf(r.x-old_x)<1,"AC-G01-04 distance complete")
+	check(absf(r.energy-(70.0+(River.FUEL_RATE-5.0)/60.0))<0.001,"R3 temporal fuel per tick")
+	r.energy=99.99
+	r.step({},1.0/60,rng)
+	check(r.energy==100.0,"R3 fuel cap")
+	r.x=260.0
+	r.energy=70.0
+	r.step({},1.0/60,rng)
+	check(absf(r.energy-(70.0-5.0/60.0))<0.001,"R3 no fuel outside overlap")
+	check(fuel_fixture("slow")>fuel_fixture("normal") and fuel_fixture("normal")>fuel_fixture("fast"),"R3 slow refuel net gain")
+	r=fixture_river()
+	r.energy=70.0
+	r.objects.append({"id":1,"kind":"fuel","x":180.0,"z":30.0,"side":1.0})
+	r.step({"fire":true},1.0/60,rng)
+	check(r.consumed.has(1) and r.energy<70.0,"R3 shot destroys fuel before refill")
+	r=fixture_river()
+	r.energy=70.0
+	r.objects.append({"id":1,"kind":"fuel","x":203.0,"z":120.0,"side":1.0})
+	for i in range(6):
+		r.step({"analog":{"river":{"id":7,"capture":1,"delta":Vector2(0,80)}}},1.0/60,rng)
+	var prior: float=r.energy
+	while r.distance<165.0:
+		r.step({},1.0/60,rng)
+	check(not r.consumed.has(1) and r.energy>prior and r.shots.is_empty(),"R3 one-finger brake release and temporal fuel")
+	r=fixture_river()
+	r.distance=r.geometry.bridge_z-30.0
+	old_lives=r.lives
+	for i in range(15):
+		r.step({},1.0/60,rng)
+		if r.lives<old_lives:
+			break
+	check(r.lives==old_lives-1,"R3 intact bridge fatal")
+	r=fixture_river()
+	var roads: Array[Rect2]=r.geometry.land_roads()
+	var span: Rect2=r.geometry.bridge_span()
+	r.distance=r.geometry.bridge_z-120.0
+	for i in range(18):
+		r.step({"fire":true},1.0/60,rng)
+	check(r.bridge_destroyed and r.score==River.BRIDGE_SCORE,"R3 bridge destroyed and rewarded")
+	check(r.geometry.land_roads()==roads and r.geometry.bridge_span()==span,"R3 destruction does not alter geometry")
+	r.lose()
+	r.distance=r.geometry.bridge_z-120.0
+	for i in range(18):
+		r.step({"fire":true},1.0/60,rng)
+	check(r.bridge_destroyed and r.score==River.BRIDGE_SCORE,"R3 no checkpoint score farming")
+	r.distance=r.length-0.1
+	var carry: float=r.energy
+	r.step({},1.0/60,rng)
+	check(r.sector==2 and r.score==River.BRIDGE_SCORE and r.energy<carry,"R3 bridge checkpoint advances once and carries fuel")
+	r=fixture_river()
+	r.objects.append({"id":1,"kind":"boat","x":180.0,"z":24.0,"side":1.0})
+	r.step({"fire":true},1.0/60,rng)
+	check(r.consumed.has(1) and r.score==60,"R3 swept projectile vs boat")
+	r=fixture_river()
+	r.objects.append({"id":1,"kind":"helicopter","x":180.0,"z":0.0,"side":1.0})
+	old_lives=r.lives
+	r.step({},1.0/60,rng)
+	check(r.lives==old_lives-1,"R3 enemy collision")
+	var jet: Dictionary={"id":2,"kind":"jet","x":180.0,"z":500.0,"side":1.0}
+	check(r.enemy_pos(jet,100.0).x<r.enemy_pos(jet,400.0).x and r.enemy_pos(jet,100.0).y==r.enemy_pos(jet,400.0).y,"R3 jet crosses horizontally")
+	r=fixture_river()
+	r.geometry.fork_z=200.0
+	r.distance=190.0
+	old_lives=r.lives
+	r.step({},1.0/60,rng)
+	check(r.lives==old_lives-1,"R3 island is solid")
+	r=fixture_river()
+	r.x=5.0
+	old_lives=r.lives
+	r.step({},1.0/60,rng)
+	check(r.lives==old_lives-1,"R3 banks are solid")
 	var s:=Session.new()
 	r=River.new()
 	s.configure(r,42,"normal")
 	s.start()
 	s.pause()
 	s.advance(5)
-	check(r.energy==100 and r.distance==0,"AC-G01-04 pause")
+	check(r.energy==100 and r.distance==0,"R3 pause freezes world")
+
+# Independent conservative fuel/geometry budget per seed and difficulty:
+# station footprint is entirely water, worst-case approach gaps are fuel-safe.
+func test_river_generation() -> void:
+	var valid: int=0
+	for level: String in ["easy","normal","hard"]:
+		for seed_value in range(1000):
+			rng.seed=seed_value
+			var r:=River.new()
+			r.create(rng,level)
+			r.sector=8 if seed_value%2==0 else 3
+			r.generate_sector(rng,180.0)
+			var ok: bool=true
+			var fuel: float=100.0
+			var last: float=0.0
+			var speed: float=r.scroll_speed()
+			var drain: float=r.fuel_drain()
+			for o: Dictionary in r.objects:
+				if o.kind!="fuel":
+					continue
+				var z: float=o.z
+				var fx: float=o.x
+				for offset: float in [-River.FUEL_HALF.y,0.0,River.FUEL_HALF.y]:
+					var fits: bool=false
+					for lane: Vector2 in r.geometry.flight_at(z+offset,River.FUEL_HALF.x):
+						if fx>=lane.x and fx<=lane.y:
+							fits=true
+					ok=ok and fits
+				fuel-=drain*(z-last)/speed
+				ok=ok and fuel>0.0
+				fuel=minf(100.0,fuel+River.FUEL_RATE*2.0*River.FUEL_HALF.y/speed)
+				last=z
+			fuel-=drain*(r.length-last)/speed
+			ok=ok and fuel>0.0
+			check(ok,"R3 fuel path budget %s seed %d"%[level,seed_value])
+			if ok:
+				valid+=1
+	print("R3 FUEL BUDGET SUMMARY ",valid,"/3000")
+
+# Actual fixed-step agent uses bounded keyboard steering; a planned route is
+# not the same thing as a proof of every possible human input.
+func river_agent_input(r: RefCounted,side: int) -> Dictionary:
+	var target: float=r.corridor(r.distance).x
+	var fire: bool=false
+	var fork: float=r.geometry.fork_z
+	if fork>=0.0 and absf(r.distance-fork)<260.0:
+		target+=float(side)*78.0
+	if absf(r.distance-r.geometry.bridge_z)<300.0:
+		target=r.geometry.bridge_center
+		fire=not r.bridge_destroyed
+	for o: Dictionary in r.objects:
+		if o.kind=="fuel" and not r.consumed.has(o.id) and float(o.z)-r.distance>=-55.0 and float(o.z)-r.distance<135.0:
+			target=float(o.x)
+			fire=false
+			break
+	var delta: float=target-r.x
+	return {"right":delta>6.0,"left":delta< -6.0,"fire":fire}
+
+func test_river_agents() -> void:
+	var passed: int=0
+	for seed_value in range(12):
+		for side: int in [-1,1]:
+			rng.seed=seed_value
+			var r:=River.new()
+			r.create(rng,["easy","normal","hard"][seed_value%3])
+			r.sector=3
+			r.generate_sector(rng,180.0)
+			var initial_lives: int=r.lives
+			for tick in range(3000):
+				r.step(river_agent_input(r,side),1.0/60,rng)
+				if r.sector>3 or r.lives<initial_lives:
+					break
+			var ok: bool=r.sector==4 and r.lives==initial_lives
+			check(ok,"R3 live route seed %d side %d at %.1f"%[seed_value,side,r.distance])
+			if ok:
+				passed+=1
+	print("R3 LIVE ROUTE SUMMARY ",passed,"/24")
+
+func run() -> void:
+	test_river_geometry_r3()
+	test_river_r2()
+	await test_river_events()
+	test_river_world()
+	test_river_generation()
+	test_river_agents()
 	var a:=Rally.new()
 	a.create(rng,"normal")
 	a.step({"up":true},1.0/60,rng)
