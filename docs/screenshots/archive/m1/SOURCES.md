@@ -1,0 +1,2 @@
+# M1 — real desktop captures
+Godot 4.7.2, Linux Xvfb, source commit `f75cc1b4698d8d2e2e6bf9baea24ca63f24af8af`, CI [45399575108](https://github.com/pitinga/game-retro-arcade-mobile/actions/runs/45399575108), job 138464342968. PNGs produced by tests/capture_shell.gd and extracted from logs; no mockups. 360×640, 360×800, 411×890 requested viewport; desktop emulation not Android physical DP/safe-area proof.
