@@ -1,6 +1,6 @@
 # RIVER RΛID — Deep Visual Reformulation (Premium Remaster 2.0)
 
-**Status:** PLANNED — RV01 next. **Owner decision:** 2026-12-07, current visual output not approved for commercial readiness. This is an R6 sub-roadmap, not a new collection milestone. R0–R5 remain technically integrated, R6 remains open, R7 deferred. Weights are planning estimates, not measured effort or completed work. No implementation or art approval is implied by this document.
+**Status:** RV01 research complete — RV02 next. **Owner decision:** 2026-12-07, current visual output not approved for commercial readiness. This is an R6 sub-roadmap, not a new collection milestone. R0–R5 remain technically integrated, R6 remains open, R7 deferred. Weights are planning estimates, not measured effort or completed work. No implementation or art approval is implied by this document.
 
 ## 0. Immutable restart checkpoint
 
@@ -20,7 +20,7 @@ Art direction must define one light direction, hue/value ramps and palette roles
 
 | ID | Weight | Deliverable | Exit gate | Status |
 |---|---:|---|---|---|
-| RV01 | 10% | Reference research, art-direction bible, source/asset inventory and baseline profiling | Documented original design rationale and actionable target | Pending |
+| RV01 | 10% | Reference research, art-direction bible, source/asset inventory and baseline profiling | Documented original design rationale and actionable target | Complete (desktop baseline; physical baseline pending) |
 | RV02 | 15% | 2–3 coherent treatments of same scene, hero plane/boat/FUEL, representative V04/V05/V06/V07/V08/V09 plus HUD and V01/V02 | Owner selects one style and approves target at 1× phone size; archive selected and rejected decisions | Pending |
 | RV03 | 20% | Full original aircraft, enemies, FUEL and bridge asset families, sprite sheets/animation metadata | Every asset passes silhouette, alpha, pivot, frame, footprint, license checks and hero-style consistency | Pending |
 | RV04 | 15% | Modular water, shore, terrain, island, sparse trees/rocks and bridge transitions | Seam-free moving scene, paired bridge road unchanged, all generated routes visible and uncluttered | Pending |
@@ -77,14 +77,17 @@ At any new session: read AGENTS.md, this file, visual spec, project context and 
 
 | Checkpoint | Value |
 |---|---|
-| Current stage | RV01 pending; 0/8 accepted, 0% of visual reformulation |
+| Current stage | RV01 complete; 1/8 planning gates passed, 10% weighted visual roadmap; RV02 pending |
 | Overall roadmap | R6 open; 6/8 technical milestones complete |
 | Owner accepted | Direction 03 and intentional RIVER RΛID spelling; current refined art explicitly NOT accepted |
 | Last runtime / capture | a1e8ff2 / 5be9821 |
-| Next concrete action | RV01: research benchmark, inventory and style bible; then RV02 concept and actual-size engine slice for selection |
+| Next concrete action | RV02: produce original comparable concepts and actual-size engine slice for owner selection; [RV01 research/art bible](visual-targets/G01/RV01-ART-DIRECTION.md) |
 | Blockers | No accepted new hero target; physical audio/device QA, legal clearance and second reviews pending |
 | Pending decisions | Final palette/light/pixel density/asset resolution, hero treatment, performance budgets/device selection; owner at RV02 |
 | Audio QA | Private build successful, artifact 16109592987 available at checkpoint; listening pending |
 | Second Copilot review | Held until owner sees and accepts deeper visual iteration |
 
 Planning references consulted 2026-12-07: GodotPrompter `2d-essentials`, `godot-optimization` (layering, atlas/draw calls, profiling); Awesome Gamedev Agent Skills `create-game-assets`, `game-ui-ux` (art bible, hero-first family workflow, normalization/provenance, responsive/focus/semantic UI); Awesome AI-Built Games `game-discovery`, live README catalogue entries ClaudeSpace, Quasar Saz, Pong Arcade (descriptions only, not played, no assets/code reused). RV01 must conduct actual benchmark research and access checks before design decisions. No external asset imported; no new screenshots, benchmarks or implementation claimed during planning.
+
+## RV01 execution checkpoint — 2026-12-07
+[Research and art bible](visual-targets/G01/RV01-ART-DIRECTION.md) is the canonical RV02 brief. Catalog-first discovery, direct inspection of available art references, source inventory, actual CI fixture baseline (451.266 ms / 60 redraws, peak 21 calls; Xvfb only), proposed palette/material system and three RV02 treatments delivered. No physical baseline measurement, no external play or asset import, no production style approval. Collect physical baseline before device comparison. RV02 next; no mass assets or second Copilot until owner approves.

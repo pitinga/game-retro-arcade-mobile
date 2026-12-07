@@ -126,3 +126,6 @@ Scope disposition: catalogue art/locked-title illustrations for G02–G10 deferr
 
 
 **Active visual production plan (2026-12-07):** [Deep Visual Reformulation — Premium Remaster 2.0](RIVER-RAID-VISUAL-REFORMULATION.md). Owner rejected the current R6 art as insufficient for commercial quality. This plan is the authoritative R6 visual work breakdown and resume ledger (RV01–RV08), not a replacement of the approved gameplay or a parallel roadmap. Current visual reformulation: RV01 pending, 0/8 accepted. Hold the second Copilot review until the deeper visual iteration is presented and accepted. R6 remains open; physical audio QA proceeds independently.
+
+
+**RV01 completed (2026-12-07):** [catalog-first research and art-direction bible](visual-targets/G01/RV01-ART-DIRECTION.md). Awesome AI-Built Games primary source, five primary visual comparisons, original production brief, source inventory and actual desktop CI baseline. RV02 next; 10% weighted roadmap, one of eight stages complete. Physical baseline/owner target/second Copilot remain pending; no runtime changed or art approval implied. This supersedes the earlier RV01-pending checkpoint.

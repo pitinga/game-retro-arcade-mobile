@@ -2,7 +2,7 @@
 
 Coletânea mobile de 10 arcades originais inspirados em mecânicas clássicas. FREE: três jogos completos com publicidade somente entre partidas. PRO: compra única, dez jogos e nenhuma publicidade.
 
-**Status:** baseline M0–M6 integrada; RIVER RΛID piloto exclusivo. R0 documentado, R1 aprovado; R2 integrado após CI aprovada; R3 integrado após CI aprovada; R4 Premium Remaster integrado; R5 interface integrada; R6 em homologação — reformulação visual profunda planejada, RV01 pendente.
+**Status:** baseline M0–M6 integrada; RIVER RΛID piloto exclusivo. R0 documentado, R1 aprovado; R2 integrado após CI aprovada; R3 integrado após CI aprovada; R4 Premium Remaster integrado; R5 interface integrada; R6 em homologação — reformulação visual profunda planejada, RV01 concluído, RV02 pendente.
 
 | Documento | Conteúdo |
 |---|---|
@@ -26,3 +26,5 @@ Nomes de trabalho sujeitos a aprovação de marca. Sem ROMs, código, mapas, gr�
 
 ## Reformulação visual profunda — Premium Remaster 2.0
 [Plano de produção visual e retomada (RV01–RV08)](docs/RIVER-RAID-VISUAL-REFORMULATION.md). O acabamento atual não foi aprovado pelo usuário; nova direção de produção e alvo visual em escala real serão validados antes de produzir todos os assets. Homologação de áudio segue em paralelo no APK privado. Segunda revisão Copilot fica retida até nova aprovação visual.
+
+[RV01: pesquisa, benchmarking e direção artística](docs/visual-targets/G01/RV01-ART-DIRECTION.md) concluído; próxima etapa RV02, aprovação de conceito em tamanho real.
