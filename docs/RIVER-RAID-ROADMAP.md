@@ -53,3 +53,23 @@ Usar backlog MGS existente, não criar fila paralela; associar os ciclos às tar
 - Functional HUD/plane palette only; final visual assets are R4. The older energy cells, enemy types, corridor generator, beacons and distance completion remain temporarily for regression compatibility. R2 validates brake-duration opportunity, not actual continuous FUEL refueling; overlap/destruction and real balance are R3 gates.
 - Added M3 regression cases for touch capture, new epoch, hold/release, cancel, diagonal, pause, HUD, bounds, 30/60/120 fixed-step input and fit mapping. Use the existing Android workflow; no new workflow or repeated manual dispatch. Godot not available locally, CI is required before integration. Screenshots from the existing M3 capture validate rendering in CI; persistent PNG refresh at validated source SHA remains pending.
 - Engineering references consulted: Godot 4.7 InputEvent and ScreenTouch documentation, GodotPrompter input-handling/responsive-ui, awesome-gamedev-agent-skills input-systems. Applied single ownership, held intent vs edge, dead zone, fixed step, aspect-safe input. No dependency or third-party source imported.
+
+
+## R2 audit remediation (RR-001–RR-006)
+
+Prior candidate CI [47889518168](https://github.com/pitinga/game-retro-arcade-mobile/actions/runs/47889518168) passed M1–M6, touch replays, 66 captures and debug ARM64 export. This does not validate the new candidate until its own CI passes.
+
+| Finding | Candidate change / decision | Verification |
+|---|---|---|
+| RR-001 | Bounded touch target tracking, no overshoot; immediate lateral stop on release, including high-speed release | Moving release and 3u target regression |
+| RR-002 | Compress vertical gesture range near top/bottom; min 16u travel, 8u dead zone, 0.70–1.35x | Edge speed/dead-zone tests; exact edge cannot be swiped outward, lift/reposition |
+| RR-003 | Neutralize model on cancel of owner, pause/resume, resize and terminal state; retain 0.6s brake window only on ordinary release; rebase only the same capture after respawn | Lifecycle checks |
+| RR-004 | Native synthetic ScreenTouch/ScreenDrag through root viewport, multitouch, cancel, focus notification and GUI pause click | Live View integration tests, not Android hardware |
+| RR-005 | Evaluate fixed vs adaptive; retain aspect-preserving 360x640 competitive view for R2; adaptive camera/world extent is an R3 design dependency | Fit/letterbox hit rejection tests |
+| RR-006 | Disable G01 per-frame view redraw under intro/pause/result overlays; explicitly redraw transitions/resize and resume; remove duplicate river background draw | Processing-state regression; device profiling still pending |
+
+Layout calculation without insets: at 360x640 gameplay covers 90% height, 360x800 72%, 411x890 about 73.9%; unrestricted height with a width-scaled 64u HUD would reach about 92% on tall phones but would change obstacle anticipation if implemented by expanding the camera. Do not stretch art or silently alter simulation. R3 must explicitly compare fixed look-ahead with adaptive view and test fairness across aspect ratios. Keep R2 fixed fit until then. This is an evaluation, not implementation of full-screen adaptive gameplay.
+
+References actually consulted: GodotPrompter using-godot-prompter, input-handling, godot-code-review, godot-testing, responsive-ui, godot-optimization; Awesome Gamedev Agent Skills router, input-systems, game-ui-ux, performance-optimization (bundled skills; upstream input/UI at 38c4a026); Awesome AI-Built Games current README: Pong Arcade (touch mobile), ClaudeSpace (top-down shooter), Asteroid Assault (arcade control/readability). Catalog descriptions only, not independently played or imported. Named intent, separate axes (deliberate for steering and speed), hold vs edge, lifecycle reset, safe-area layout and evidence-based optimization applied. Preserve current custom deterministic simulation and test harness, not replace with GUT or CharacterBody2D merely because examples use them.
+
+R3 entry criteria: validate corrected R2 SHA and merge PR #16 first. Then split R3 into (1) corridor/bridge/road and fork geometry with both intended routes reachable; (2) rectangular temporal FUEL and release/slow traversal; (3) classic boats/helicopters/horizontal jets and swept collisions; (4) checkpoint, scoring and seeded solver/replay coverage. Begin with data/model contracts and deterministic tests, not final art. No claim of implementation until code exists and passes.

@@ -27,3 +27,8 @@ Full individual visual review completed: [run 47744726902](https://github.com/pi
 ## R1 accepted / R2 candidate — 2026-12-07
 
 R1 closed by owner. Read RIVER-RAID-VISUAL.md §8 for approved narrow banks, paired bridge/road constriction, both viable branches and horizontal jet. R2 branch implements one-finger gesture capture, full-height G01 field, compact functional HUD and candidate speed response. Actual classical mechanics and refueling remain R3; final art remains R4. R2 tests added to M3, pending CI and device playtest. No release, new monetization or change to other titles. See RIVER-RAID-ROADMAP.md R2 checkpoint; merge only on successful validation. Current docs/screenshot PNGs still describe historical captures, not updated candidate gameplay.
+
+
+## R2 audit follow-up — 2026-12-07
+
+Owner requires all three game-development plugins on each cycle. Prior R2 CI green at 1c80751; remediation candidate in the same PR #16 addresses RR-001 to RR-004 and RR-006 and evaluates RR-005 (retain fixed view for now; adaptive extent and fairness in R3). Review the audit matrix in RIVER-RAID-ROADMAP.md. New viewport integration tests and lifecycle/precision regressions must pass the existing CI before merge. Device ergonomics, native touch hardware, persistent updated screenshots and performance profiling remain pending. Next: R3 geometry/bridge, temporal FUEL, classic enemies and solver; no other titles or commercial changes.

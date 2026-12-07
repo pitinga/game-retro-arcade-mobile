@@ -30,7 +30,7 @@ var drag_id: int=-999
 var drag_start: float=0.0
 var river_capture: int=-1
 var river_delta_origin: Vector2=Vector2.ZERO
-var river_rebase: bool=false
+var river_rebase_capture: int=-1
 var speed_factor: float=1.0
 var brake_release_remaining: float=0.0
 var centers: Array[float]=[]
@@ -93,7 +93,7 @@ func generate_sector(rng: RandomNumberGenerator,start_center: float) -> void:
 	damage=false
 	route=0
 	drag_id=-999
-	river_rebase=river_capture>=0
+	river_rebase_capture=river_capture
 	river_capture=-1
 	river_delta_origin=Vector2.ZERO
 	speed_factor=1.0
@@ -144,7 +144,7 @@ func lose() -> Dictionary:
 	immune=1.2
 	fire_cd=0
 	drag_id=-999
-	river_rebase=river_capture>=0
+	river_rebase_capture=river_capture
 	river_capture=-1
 	river_delta_origin=Vector2.ZERO
 	speed_factor=1.0
@@ -152,14 +152,34 @@ func lose() -> Dictionary:
 	shots.clear()
 	hostile.clear()
 	return {}
+# Lifecycle cancellation is not an intentional brake-and-release gesture.
+func reset_touch_controls() -> void:
+	drag_id=-999
+	drag_start=x
+	river_capture=-1
+	river_rebase_capture=-1
+	river_delta_origin=Vector2.ZERO
+	vx=0.0
+	speed_factor=1.0
+	brake_release_remaining=0.0
+
 # Vertical drag is independent of steering: upward accelerates, downward brakes.
 static func gesture_speed(delta_y: float) -> float:
 	var amount:=clampf((absf(delta_y)-VERTICAL_DEAD_ZONE)/VERTICAL_RANGE,0.0,1.0)
 	return 1.0+amount*(0.35 if delta_y<0.0 else -0.30)
+# Compress the usable range close to an edge; retain a minimum travel
+# to avoid a one-pixel accidental full-speed change.
+static func gesture_speed_at(delta_y: float,origin_y: float) -> float:
+	var available:=640.0-origin_y if delta_y>0.0 else origin_y-64.0
+	var full_travel:=clampf(available,16.0,VERTICAL_DEAD_ZONE+VERTICAL_RANGE)
+	var amount:=clampf((absf(delta_y)-VERTICAL_DEAD_ZONE)/(full_travel-VERTICAL_DEAD_ZONE),0.0,1.0)
+	return 1.0+amount*(0.35 if delta_y<0.0 else -0.30)
+
 func step(input: Dictionary,dt: float,rng: RandomNumberGenerator) -> Dictionary:
 	var direction:=float(int(input.get("right",false))-int(input.get("left",false)))
 	var analog: Dictionary=input.get("analog",{})
 	var touch_active: bool=analog.has("river")
+	var touch_target: float=x
 	var boost: bool=input.get("up",false)
 	var brake: bool=input.get("down",false) and not boost
 	if touch_active:
@@ -169,18 +189,24 @@ func step(input: Dictionary,dt: float,rng: RandomNumberGenerator) -> Dictionary:
 		if river_capture!=capture:
 			river_capture=capture
 			drag_start=x
-			river_delta_origin=delta if river_rebase else Vector2.ZERO
-			river_rebase=false
+			vx=0.0
+			river_delta_origin=delta if river_rebase_capture==capture else Vector2.ZERO
+			river_rebase_capture=-1
 		var relative:=delta-river_delta_origin
-		direction=clampf((drag_start+relative.x-x)/30,-1.0,1.0)
-		speed_factor=gesture_speed(relative.y)
+		touch_target=drag_start+relative.x
+		if pointer.has("origin"):
+			var origin: Vector2=pointer.origin
+			speed_factor=gesture_speed_at(relative.y,origin.y+river_delta_origin.y)
+		else:
+			speed_factor=gesture_speed(relative.y)
 		brake_release_remaining=0.0
 	elif river_capture>=0:
 		# Stop fire immediately; retain a brief brake window to approach FUEL.
 		river_capture=-1
+		vx=0.0
 		brake_release_remaining=BRAKE_RELEASE_HOLD if speed_factor<1.0 else 0.0
 	if not touch_active:
-		river_rebase=false
+		river_rebase_capture=-1
 		if boost or brake:
 			speed_factor=1.35 if boost else 0.7
 			brake_release_remaining=0.0
@@ -208,8 +234,14 @@ func step(input: Dictionary,dt: float,rng: RandomNumberGenerator) -> Dictionary:
 	energy=maxf(0,energy-float([4,5,6][difficulty])*(1.0+maxf(0.0,speed_factor-1.0)/0.35*0.25)*(1.20 if route>0 else 1.0)*dt)
 	immune=maxf(0,immune-dt)
 	fire_cd=maxf(0,fire_cd-dt)
-	vx=move_toward(vx,direction*0.85*W,3*W*dt)
-	x+=vx*dt
+	if touch_active:
+		# Bounded displacement, no overshoot, no inertia after release.
+		var next_x:=move_toward(x,touch_target,0.85*W*dt)
+		vx=(next_x-x)/dt
+		x=next_x
+	else:
+		vx=move_toward(vx,direction*0.85*W,3*W*dt)
+		x+=vx*dt
 	var lane:=corridor(distance)
 	var left:=lane.x-lane.y/2+R
 	var right:=lane.x+lane.y/2-R

@@ -4,6 +4,7 @@ const Rally=preload("res://games/endurance-racing/model.gd")
 const Session=preload("res://core/session.gd")
 const Host=preload("res://core/session_host.gd")
 const Layout=preload("res://core/layout.gd")
+const View=preload("res://app/game_view.gd")
 var failures: int=0
 var rng:=RandomNumberGenerator.new()
 func check(ok: bool,label: String) -> void:
@@ -96,7 +97,9 @@ func test_river_r2() -> void:
 	check(r.x<180.0 and r.speed_factor<1.0,"R2 diagonal steer and brake")
 	h.route_touch(7,Vector2(150,600),false)
 	var cd:=r.fire_cd
+	var release_x:=r.x
 	h.advance_game(1.0/60)
+	check(r.x==release_x and r.vx==0.0,"RR-001 no lateral drift after release")
 	check(r.fire_cd<=cd and r.speed_factor<1.0 and not h.router.snapshot().has("river"),"R2 release stops spawning and retains brief brake")
 	for i in range(90):
 		h.advance_game(1.0/60)
@@ -107,7 +110,7 @@ func test_river_r2() -> void:
 	h.advance_game(1.0/60)
 	check(absf(r.x-x)<1.0,"R2 new contact does not teleport")
 	h.route_touch(7,Vector2(300,600),true,true)
-	check(h.router.snapshot().is_empty(),"R2 cancel")
+	check(h.router.snapshot().is_empty() and r.speed_factor==1.0 and r.vx==0.0 and r.river_capture==-1,"RR-003 cancel neutralizes gesture")
 	h.route_touch(7,Vector2(180,600),true)
 	h.pause_game()
 	var frozen:=r.distance
@@ -115,7 +118,26 @@ func test_river_r2() -> void:
 	check(h.router.snapshot().is_empty() and r.distance==frozen,"R2 pause clears input and freezes")
 	h.resume_game()
 	h.advance_game(1.0/60)
-	check(h.router.snapshot().is_empty(),"R2 resume does not restore touch")
+	check(h.router.snapshot().is_empty() and r.speed_factor==1.0 and r.vx==0.0 and r.brake_release_remaining==0.0,"RR-003 resume neutral")
+	# Reproduce old maximum-speed drift and target overshoot, not only a settled release.
+	h.route_touch(9,Vector2(100,400),true)
+	h.route_drag(9,Vector2(200,400))
+	for i in range(5):
+		h.advance_game(1.0/60)
+	var fast_x:=r.x
+	check(r.vx>0.0,"RR-001 fixture has lateral velocity")
+	h.route_touch(9,Vector2(200,400),false)
+	h.advance_game(1.0/60)
+	check(r.x==fast_x and r.vx==0.0,"RR-001 release from motion stops exactly")
+	h.route_touch(9,Vector2(100,400),true)
+	h.route_drag(9,Vector2(103,400))
+	for i in range(8):
+		h.advance_game(1.0/60)
+	check(absf(r.x-fast_x-3.0)<0.001,"RR-001 no overshoot of small target")
+	h.route_touch(9,Vector2(103,400),false)
+	check(is_equal_approx(River.gesture_speed_at(20,620),0.7),"RR-002 brake near lower edge")
+	check(is_equal_approx(River.gesture_speed_at(-20,84),1.35),"RR-002 boost near upper edge")
+	check(is_equal_approx(River.gesture_speed_at(7,620),1.0),"RR-002 edge dead zone")
 	h.free()
 	# Proof of duration advantage only; actual fuel overlap/destruction belongs to R3.
 	var normal_time:=60.0/(River.BASE_H*0.30)
@@ -127,11 +149,90 @@ func test_river_r2() -> void:
 		var p: Vector2=fit.rect.position+Vector2(180,600)*float(fit.scale)
 		var logical: Variant=Layout.logical_point(p,fit)
 		check(logical!=null and logical.distance_to(Vector2(180,600))<0.01,"R2 safe area input mapping")
+	# RR-005 compare fixed competitive viewport against tall safe areas.
+	var fit_tall:=Layout.fit(Rect2(0,0,360,800),false)
+	check(fit_tall.rect==Rect2(0,80,360,640),"RR-005 tall layout is explicit letterbox, not stretched")
+	check(Layout.logical_point(Vector2(180,20),fit_tall)==null,"RR-005 letterbox cannot capture")
 	var replay_hash:=river_touch_replay(60)
 	check(replay_hash==river_touch_replay(30) and replay_hash==river_touch_replay(120),"R2 touch fixed-step replay")
 	print("R2 gesture cases executed; cumulative failures=",failures)
+# Dispatch synthetic native Godot input through the actual viewport and live view.
+func send_touch(id: int,point: Vector2,down: bool,cancel: bool=false) -> void:
+	var ev:=InputEventScreenTouch.new()
+	ev.index=id
+	ev.position=point
+	ev.pressed=down
+	ev.canceled=cancel
+	root.push_input(ev,true)
+func send_drag(id: int,point: Vector2) -> void:
+	var ev:=InputEventScreenDrag.new()
+	ev.index=id
+	ev.position=point
+	root.push_input(ev,true)
+func test_river_events() -> void:
+	var view:=View.new()
+	view.configure("G01","normal","pt",{},42)
+	root.add_child(view)
+	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	await process_frame
+	view.host.set_process(false)
+	view._resume()
+	var h: Node=view.host
+	var model: RefCounted=view.model
+	model.objects.clear()
+	model.centers.fill(180.0)
+	model.widths.fill(320.0)
+	var fit: Dictionary=view.fitted
+	var origin: Vector2=fit.rect.position
+	var scale: float=fit.scale
+	var play:=origin+Vector2(180,500)*scale
+	var pause_point:=origin+Vector2(320,30)*scale
+	send_touch(1,pause_point,true)
+	check(not h.router.snapshot().has("river"),"RR-004 HUD touch cannot steer/fire")
+	send_touch(1,pause_point,false)
+	# A touch over the pause control may generate GUI activation on some backends.
+	if h.session.state==Session.State.PAUSED:
+		view._resume()
+	send_touch(7,play,true)
+	h.advance_game(1.0/60)
+	check(h.router.snapshot().has("river") and model.shots.size()==1,"RR-004 viewport native touch holds fire")
+	send_touch(8,play+Vector2(10,0)*scale,true)
+	send_drag(8,play+Vector2(30,-100)*scale)
+	check(h.router.snapshot().analog.river.id==7,"RR-004 viewport secondary touch ignored")
+	send_drag(7,play+Vector2(30,100)*scale)
+	h.advance_game(1.0/60)
+	check(model.speed_factor<1.0 and model.x>180.0,"RR-004 viewport drag")
+	send_touch(7,play,false,true)
+	check(not h.router.snapshot().has("river") and model.speed_factor==1.0 and model.vx==0.0,"RR-004 viewport cancel")
+	send_touch(8,play,false)
+	send_touch(9,play,true)
+	send_drag(9,play+Vector2(40,-100)*scale)
+	h.advance_game(1.0/60)
+	h.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	check(h.session.state==Session.State.PAUSED and h.router.snapshot().is_empty(),"RR-004 focus loss clears touch")
+	check(not view.is_processing() and model.speed_factor==1.0 and model.vx==0.0,"RR-003/006 pause neutral and stops frame redraw")
+	view._resume()
+	check(view.is_processing() and model.brake_release_remaining==0.0,"RR-006 resume redraws")
+	send_touch(9,play,false)
+	# Exercise the actual GUI Button through mouse events, without a gameplay pointer.
+	var motion:=InputEventMouseMotion.new()
+	motion.position=pause_point
+	motion.global_position=pause_point
+	root.push_input(motion,true)
+	for down: bool in [true,false]:
+		var mouse:=InputEventMouseButton.new()
+		mouse.button_index=MOUSE_BUTTON_LEFT
+		mouse.position=pause_point
+		mouse.global_position=pause_point
+		mouse.pressed=down
+		root.push_input(mouse,true)
+	check(h.session.state==Session.State.PAUSED and h.router.snapshot().is_empty(),"RR-004 GUI pause button via viewport")
+	view.queue_free()
+	await process_frame
+
 func run() -> void:
 	test_river_r2()
+	await test_river_events()
 	var r:=River.new()
 	for seed in range(1000):
 		rng.seed=seed

@@ -21,6 +21,8 @@ func press(pointer: int, action: String, position: Vector2 = Vector2.ZERO) -> bo
 func drag(pointer: int, position: Vector2) -> void:
 	if _owners.has(pointer):
 		_owners[pointer].position = position
+func owns_action(pointer: int,action: String) -> bool:
+	return _owners.has(pointer) and _owners[pointer].action==action
 func release(pointer: int, canceled: bool = false) -> void:
 	if canceled and _owners.has(pointer):
 		_edges.erase(_owners[pointer].action)

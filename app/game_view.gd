@@ -171,6 +171,8 @@ func _overlay(title: String,actions: Array) -> void:
 		button.pressed.connect(item[1])
 		overlay.add_child(button)
 	_place_overlay()
+	if game_id=="G01":
+		set_process(false)
 	queue_redraw()
 func _show_intro() -> void:
 	host.pause_game()
@@ -205,6 +207,9 @@ func _resume() -> void:
 	overlay_kind=""
 	_clear_overlay()
 	host.resume_game()
+	if game_id=="G01":
+		set_process(host.session.state==Session.State.RUNNING)
+		queue_redraw()
 func _confirm_restart() -> void:
 	overlay_kind="confirm"
 	_overlay(t("Reiniciar a partida?","Restart game?"),[[t("Confirmar","Confirm"),func(): restart_requested.emit()],[t("Cancelar","Cancel"),_on_paused]])
@@ -233,7 +238,8 @@ func _on_result(result: Dictionary) -> void:
 	var reason:=t("Vitória","Victory") if won else (t("Derrota","Defeat") if result.get("reason","lost")=="lost" else str(result.get("reason","")))
 	_overlay((t("VITÓRIA","VICTORY") if won else t("FIM DE JOGO","GAME OVER"))+"\n"+reason+" · "+t("Pontos: ","Score: ")+str(result.get("score",0))+"\n"+t("Recorde: ","Best: ")+str(best_score)+"\nSeed: "+str(run_seed),[[t("Repetir","Play again"),func(): restart_requested.emit()],[t("Catálogo","Catalogue"),func(): exit_requested.emit()]])
 func _process(_delta: float) -> void:
-	queue_redraw()
+	if game_id!="G01" or (is_instance_valid(host) and host.session.state==Session.State.RUNNING):
+		queue_redraw()
 func _txt(pos: Vector2,value: String,sz: int=16,color: Color=WHITE) -> void:
 	draw_string(ThemeDB.fallback_font,pos,value,HORIZONTAL_ALIGNMENT_LEFT,-1,sz,color)
 func _draw() -> void:
@@ -381,7 +387,6 @@ func _draw_shield() -> void:
 		_txt(Vector2(245,175),t("PRÓXIMA ONDA","NEXT WAVE"),20,GOLD)
 
 func _draw_river() -> void:
-	draw_rect(Rect2(0,64,River.W,River.H),Color("#0758A6"))
 	var left:=PackedVector2Array([Vector2(0,64)])
 	var right:=PackedVector2Array([Vector2(360,64)])
 	for sy in range(0,int(River.H)+1,8):
