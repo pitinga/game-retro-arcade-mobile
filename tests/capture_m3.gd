@@ -51,6 +51,83 @@ func run() -> void:
 			if not await snap(tag+"-pause"):
 				quit(1)
 				return
+			if id=="G01" and dims==Vector2i(360,640):
+				view._resume()
+				view.river_presentation.fx.clear()
+				var m: RefCounted=view.model
+				m.create(view.host.session.rng,"normal")
+				m.distance=0.0
+				m.immune=0.0
+				view.queue_redraw()
+				if not await snap("G01-360x640-fixture-open"):
+					quit(1)
+					return
+				var station: Dictionary=m.objects[0]
+				m.distance=float(station.z)-30.0
+				m.x=float(station.x)
+				m.energy=45.0
+				view.river_presentation.fuel_flash=0.20
+				view.queue_redraw()
+				if not await snap("G01-360x640-fixture-fuel"):
+					quit(1)
+					return
+				view.river_presentation.fuel_flash=0.0
+				m.distance=m.geometry.bridge_z-190.0
+				m.x=m.geometry.bridge_center
+				m.bridge_destroyed=false
+				view.queue_redraw()
+				if not await snap("G01-360x640-fixture-bridge-intact"):
+					quit(1)
+					return
+				m.bridge_destroyed=true
+				m.bridge_effect=0.0
+				view.queue_redraw()
+				if not await snap("G01-360x640-fixture-bridge-open"):
+					quit(1)
+					return
+				var intact:=Image.load_from_file("res://build/screenshots/G01-360x640-fixture-bridge-intact.png")
+				var opened:=Image.load_from_file("res://build/screenshots/G01-360x640-fixture-bridge-open.png")
+				var fit: Dictionary=view.fitted
+				var offset: Vector2=fit.rect.position
+				var scale: float=fit.scale
+				var a: Vector2i=Vector2i((offset+Vector2(60,318)*scale).round())
+				var b: Vector2i=Vector2i((offset+Vector2(300,318)*scale).round())
+				var middle: Vector2i=Vector2i((offset+Vector2(180,318)*scale).round())
+				if intact==null or opened==null or intact.get_pixelv(a)!=opened.get_pixelv(a) or intact.get_pixelv(b)!=opened.get_pixelv(b) or intact.get_pixelv(middle)==opened.get_pixelv(middle):
+					push_error("R4 paired bridge pixels: land road must be unchanged and span removed")
+					quit(1)
+					return
+				print("R4 paired bridge pixel check passed")
+				m.sector=8
+				m.generate_sector(view.host.session.rng,180.0)
+				m.distance=m.geometry.fork_z-180.0
+				m.x=m.corridor(m.distance).x-75.0
+				m.energy=20.0
+				m.immune=0.0
+				view.queue_redraw()
+				if not await snap("G01-360x640-fixture-island-low"):
+					quit(1)
+					return
+				# Xvfb renderer evidence; never report this as Android hardware FPS.
+				var started:=Time.get_ticks_usec()
+				var max_calls: float=0.0
+				for frame in range(60):
+					view.queue_redraw()
+					await RenderingServer.frame_post_draw
+					max_calls=maxf(max_calls,Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+				print("R4 XVFB 60 frames elapsed ms=",float(Time.get_ticks_usec()-started)/1000.0," peak draw calls=",max_calls)
+				root.size=Vector2i(411,890)
+				await process_frame
+				for item: Dictionary in m.objects:
+					if item.kind=="jet":
+						m.distance=float(item.z)-180.0
+						break
+				m.x=m.corridor(m.distance).x
+				m.energy=60.0
+				view.queue_redraw()
+				if not await snap("G01-411x890-fixture-advanced"):
+					quit(1)
+					return
 			root.remove_child(view)
 			view.queue_free()
 			await process_frame

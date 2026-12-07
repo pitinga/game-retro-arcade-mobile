@@ -1,5 +1,7 @@
 extends SceneTree
 const River=preload("res://games/river-shooter/model.gd")
+const Premium=preload("res://games/river-shooter/premium_render.gd")
+const Presentation=preload("res://games/river-shooter/presentation.gd")
 const RiverGeometry=preload("res://games/river-shooter/river_geometry.gd")
 const Rally=preload("res://games/endurance-racing/model.gd")
 const Session=preload("res://core/session.gd")
@@ -483,7 +485,48 @@ func test_river_agents() -> void:
 				passed+=1
 	print("R3 LIVE ROUTE SUMMARY ",passed,"/24")
 
+func test_river_premium() -> void:
+	var atlas: Texture2D=Premium.Atlas
+	check(atlas.get_size()==Vector2(128,96),"R4 pixel atlas dimensions")
+	for name: String in Premium.FRAMES:
+		var frame: Rect2=Premium.FRAMES[name]
+		check(Rect2(Vector2.ZERO,atlas.get_size()).encloses(frame),"R4 atlas bounds "+name)
+	check(Premium.FRAMES.fuel.size*2==River.FUEL_HALF*2,"R4 FUEL art bounds match collision")
+	check(Premium.Water.get_size()==Vector2(64,64),"R4 repeat tile dimensions")
+	for kind: String in ["shot","impact","bridge","death","fuel","low","engine","music","checkpoint"]:
+		var sound:=Presentation._stream(kind)
+		check(sound.mix_rate==16000 and sound.data.size()>0 and sound.data.size()%2==0,"R4 synthesized audio "+kind)
+		check((sound.loop_mode==AudioStreamWAV.LOOP_FORWARD)==(kind in ["engine","music"]),"R4 correct loop "+kind)
+	var presentation:=Presentation.new()
+	root.add_child(presentation)
+	presentation.setup(false,false,true)
+	presentation.resume()
+	check(presentation.players.is_empty() and presentation.reduced,"R4 audio preferences and reduced motion")
+	presentation.on_event("bridge",Vector2(180,100))
+	check(presentation.fx.size()==1 and presentation.fx[0].duration==0.22,"R4 reduced motion transient")
+	for i in range(20):
+		presentation.on_event("impact",Vector2(180,100))
+	check(presentation.fx.size()==12,"R4 bounded effects")
+	presentation.on_event("fuel",Vector2(180,100))
+	check(presentation.fuel_flash>0.0,"R4 temporal refuel visual feedback")
+	presentation.suspend()
+	presentation.on_event("impact",Vector2(180,100))
+	check(not presentation.active and presentation.fx.size()==12,"R4 pause suppresses events")
+	presentation.queue_free()
+	var r:=River.new()
+	rng.seed=42
+	r.create(rng,"normal")
+	r.objects.clear()
+	var events: Array[String]=[]
+	r.presentation_event.connect(func(kind: String,_point: Vector2) -> void: events.append(kind))
+	r.step({"fire":true},1.0/60,rng)
+	check(events==["shot"],"R4 actual shot event")
+	r.lose()
+	check(events.has("death"),"R4 actual death event")
+	print("R4 premium asset, audio and event checks; cumulative failures=",failures)
+
 func run() -> void:
+	test_river_premium()
 	test_river_geometry_r3()
 	test_river_r2()
 	await test_river_events()

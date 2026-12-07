@@ -1,4 +1,5 @@
 extends RefCounted
+signal presentation_event(kind: String,point: Vector2)
 const Geo=preload("res://core/geometry.gd")
 const RiverGeometry=preload("res://games/river-shooter/river_geometry.gd")
 const W: float=360.0
@@ -117,6 +118,7 @@ func reward_once(id: int,value: int) -> void:
 		points(value)
 
 func lose() -> Dictionary:
+	presentation_event.emit("death",Vector2(x,Y+64))
 	lives-=1
 	if lives<=0:
 		return {"score":score,"progress":sector,"reason":"lost"}
@@ -195,7 +197,7 @@ func _hit_events(old_distance: float,dt: float) -> Array[Dictionary]:
 		if not bridge_destroyed:
 			var span_hit:=overlap_interval(start,delta,bridge_center(),bridge_half()+Vector2.ONE)
 			if span_hit.x>=0.0:
-				hits.append({"time":span_hit.x,"shot":i,"id":0,"kind":"bridge"})
+				hits.append({"time":span_hit.x,"shot":i,"id":0,"kind":"bridge","point":start+delta*span_hit.x})
 		for o: Dictionary in objects:
 			if consumed.has(o.id) or absf(float(o.z)-start.y)>80.0:
 				continue
@@ -203,7 +205,7 @@ func _hit_events(old_distance: float,dt: float) -> Array[Dictionary]:
 			var target_end:=enemy_pos(o,distance)
 			var hit:=overlap_interval(start,delta-(target_end-target_start),target_start,object_half(o)+Vector2.ONE)
 			if hit.x>=0.0:
-				hits.append({"time":hit.x,"shot":i,"id":o.id,"kind":o.kind})
+				hits.append({"time":hit.x,"shot":i,"id":o.id,"kind":o.kind,"point":start+delta*hit.x})
 		# Shots terminate at banks/islands, rather than travel through land.
 		for sample in range(5):
 			var fraction: float=float(sample)/4.0
@@ -281,8 +283,10 @@ func _resolve_world(old_player: Vector2,new_player: Vector2,old_distance: float,
 			bridge_destroyed=true
 			bridge_effect=0.25
 			reward_once(0,BRIDGE_SCORE)
+			presentation_event.emit("bridge",bridge_center())
 		else:
 			consumed[id]=true
+			presentation_event.emit("impact",event.point)
 			if ENEMY_SCORES.has(event.kind):
 				reward_once(id,int(ENEMY_SCORES[event.kind]))
 	for id: int in collision_times:
@@ -307,7 +311,10 @@ func _advance_fuel(begin: float,end: float,dt: float,intervals: Array[Dictionary
 		energy-=drain*(start-cursor)
 		if energy<=0.0:
 			return false
+		var before_refuel:=energy
 		energy=minf(100.0,energy+(FUEL_RATE*dt-drain)*(stop-start))
+		if energy>before_refuel:
+			presentation_event.emit("fuel",Vector2(x,distance))
 		cursor=stop
 	energy=maxf(0.0,energy-drain*(end-cursor))
 	return energy>0.0
@@ -404,6 +411,7 @@ func step(input: Dictionary,dt: float,rng: RandomNumberGenerator) -> Dictionary:
 	if (touch_active or input.get("fire",false)) and fire_cd<=0.0 and shots.size()<12:
 		shots.append({"pos":Vector2(x,Y-12)})
 		fire_cd=0.24
+		presentation_event.emit("shot",Vector2(x,distance+12.0))
 	if _resolve_world(old_player,Vector2(x,distance),old_distance,dt):
 		return lose()
 	if distance>=length:
@@ -413,6 +421,7 @@ func step(input: Dictionary,dt: float,rng: RandomNumberGenerator) -> Dictionary:
 		var old_energy:=energy
 		var carry:=river_capture
 		sector+=1
+		presentation_event.emit("checkpoint",Vector2(x,distance))
 		generate_sector(rng,180.0)
 		x=old_x
 		energy=old_energy
