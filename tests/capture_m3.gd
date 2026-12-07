@@ -47,6 +47,54 @@ func run() -> void:
 				push_error("capture "+tag)
 				quit(1)
 				return
+			if id=="G01" and dims==Vector2i(360,640):
+				var m: RefCounted=view.model
+				m.create(view.host.session.rng,"normal")
+				m.distance=0.0
+				m.immune=0.0
+				view.queue_redraw()
+				if not await snap("G01-360x640-fixture-open"):
+					quit(1)
+					return
+				var station: Dictionary=m.objects[0]
+				m.distance=float(station.z)-30.0
+				m.x=float(station.x)
+				m.energy=45.0
+				view.queue_redraw()
+				if not await snap("G01-360x640-fixture-fuel"):
+					quit(1)
+					return
+				m.distance=m.geometry.bridge_z-190.0
+				m.x=m.geometry.bridge_center
+				m.bridge_destroyed=false
+				view.queue_redraw()
+				if not await snap("G01-360x640-fixture-bridge-intact"):
+					quit(1)
+					return
+				m.bridge_destroyed=true
+				m.bridge_effect=0.0
+				view.queue_redraw()
+				if not await snap("G01-360x640-fixture-bridge-open"):
+					quit(1)
+					return
+				m.sector=8
+				m.generate_sector(view.host.session.rng,180.0)
+				m.distance=m.geometry.fork_z-180.0
+				m.x=m.corridor(m.distance).x-75.0
+				m.energy=20.0
+				m.immune=0.0
+				view.queue_redraw()
+				if not await snap("G01-360x640-fixture-island-low"):
+					quit(1)
+					return
+				# Xvfb renderer evidence; never report this as Android hardware FPS.
+				var started:=Time.get_ticks_usec()
+				var max_calls: float=0.0
+				for frame in range(60):
+					view.queue_redraw()
+					await RenderingServer.frame_post_draw
+					max_calls=maxf(max_calls,Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+				print("R4 XVFB 60 frames elapsed ms=",float(Time.get_ticks_usec()-started)/1000.0," peak draw calls=",max_calls)
 			view.pause_game()
 			if not await snap(tag+"-pause"):
 				quit(1)

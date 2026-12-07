@@ -1,0 +1,223 @@
+extends RefCounted
+## Original modular pixel atlas; all world positions come from the R3 model.
+const Atlas=preload("res://assets/river-shooter/atlas.svg")
+const Water=preload("res://assets/river-shooter/water.svg")
+const River=preload("res://games/river-shooter/model.gd")
+const FIELD:=Rect2(0,64,360,576)
+const FRAMES: Dictionary={
+	"plane":Rect2(0,0,16,16),"plane_left":Rect2(18,0,16,16),"plane_right":Rect2(36,0,16,16),
+	"boat":Rect2(54,0,11,18),"heli0":Rect2(68,0,16,10),"heli1":Rect2(86,0,16,10),"heli2":Rect2(104,0,16,10),
+	"jet":Rect2(0,20,18,10),"jet_left":Rect2(20,20,18,10),"fuel":Rect2(42,20,18,38),
+	"tree":Rect2(64,20,8,13),"rock":Rect2(76,20,8,8),"grass":Rect2(88,20,6,6),
+	"blast0":Rect2(0,64,16,16),"blast1":Rect2(18,64,16,16),"blast2":Rect2(36,64,16,16),
+	"shot":Rect2(54,64,4,5),"thrust":Rect2(60,64,4,8)}
+const DIGITS: Array[String]=["111101101101111","010110010010111","111001111100111","111001111001111","101101111001001","111100111001111","111100111101111","111001010010010","111101111101111","111101111001111"]
+const SAND:=Color("#b8b184")
+const LAND:=Color("#548944")
+const LIGHT:=Color("#92b45e")
+const DARK:=Color("#355c39")
+const INK:=Color("#101a2b")
+const GOLD:=Color("#ffd46c")
+const WHITE:=Color("#f4f5ed")
+
+func sprite(c: CanvasItem,name: String,center: Vector2,extent: Vector2,clip: Rect2=FIELD,tint: Color=Color.WHITE) -> void:
+	var src: Rect2=FRAMES[name]
+	var dst:=Rect2((center-extent/2.0).round(),extent)
+	var clipped:=dst.intersection(clip)
+	if not clipped.has_area():
+		return
+	var ratio:=src.size/dst.size
+	var region:=Rect2(src.position+(clipped.position-dst.position)*ratio,clipped.size*ratio)
+	c.draw_texture_rect_region(Atlas,clipped,region,tint)
+
+func _text(c: CanvasItem,p: Vector2,s: String,size: int,color: Color=WHITE) -> void:
+	c.draw_string(ThemeDB.fallback_font,p,s,HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
+
+func _score(c: CanvasItem,score: int) -> void:
+	var value: String="%06d"%mini(score,999999)
+	for i in range(value.length()):
+		var glyph: String=DIGITS[int(value.substr(i,1))]
+		for bit in range(15):
+			if glyph.substr(bit,1)=="1":
+				c.draw_rect(Rect2(11.0+i*12.0+float(bit%3)*3.0,29.0+floorf(float(bit)/3.0)*3.0,3,3),GOLD)
+	# Scores beyond six digits retain their true value, using the compact font.
+	if score>999999:
+		c.draw_rect(Rect2(8,27,90,22),INK)
+		_text(c,Vector2(10,44),str(score),13,GOLD)
+
+func _land(c: CanvasItem,m: RefCounted) -> void:
+	var left:=PackedVector2Array([Vector2(0,64)])
+	var right:=PackedVector2Array([Vector2(360,64)])
+	var edge_left:=PackedVector2Array()
+	var edge_right:=PackedVector2Array()
+	var il:=PackedVector2Array()
+	var ir:=PackedVector2Array()
+	for sy in range(0,577,4):
+		var z: float=m.distance+River.Y-float(sy)
+		var lane: Vector2=m.corridor(z)
+		var a:=Vector2(lane.x-lane.y/2.0,64+sy)
+		var b:=Vector2(lane.x+lane.y/2.0,64+sy)
+		left.append(a)
+		right.append(b)
+		edge_left.append(a)
+		edge_right.append(b)
+		var island: Vector2=m.geometry.island_at(z)
+		if island.y>0.0:
+			il.append(Vector2(island.x-island.y/2.0,64+sy))
+			ir.append(Vector2(island.x+island.y/2.0,64+sy))
+	left.append(Vector2(0,640))
+	right.append(Vector2(360,640))
+	c.draw_colored_polygon(left,LAND)
+	c.draw_colored_polygon(right,LAND)
+	# A narrow shoreline inside each bank leaves navigable water visually intact.
+	var shore_left:=PackedVector2Array()
+	var shore_right:=PackedVector2Array()
+	for i in range(edge_left.size()):
+		shore_left.append(edge_left[i]-Vector2(2,0))
+		shore_right.append(edge_right[i]+Vector2(2,0))
+	c.draw_polyline(shore_left,SAND,3)
+	c.draw_polyline(shore_right,SAND,3)
+	c.draw_polyline(edge_left,Color("#a6d1b0"),1)
+	c.draw_polyline(edge_right,Color("#a6d1b0"),1)
+	if il.size()>=2:
+		var perimeter:=il.duplicate()
+		var reversed:=ir.duplicate()
+		reversed.reverse()
+		perimeter.append_array(reversed)
+		c.draw_colored_polygon(perimeter,LAND)
+		c.draw_polyline(il,SAND,2)
+		c.draw_polyline(ir,SAND,2)
+	# Sparse, stable world-space decoration; never on a road or in a water lane.
+	var first:=floori((m.distance+River.Y-River.H)/58.0)
+	for index in range(first,first+12):
+		var z: float=index*58.0+float(posmod(index*29+m.sector*13,23))
+		if absf(z-m.geometry.bridge_z)<32.0:
+			continue
+		var sy: float=64+m.screen_y(z)
+		if sy<78 or sy>626:
+			continue
+		var lane: Vector2=m.corridor(z)
+		var island: Vector2=m.geometry.island_at(z)
+		for side: int in [-1,1]:
+			var bank: float=lane.x-lane.y/2.0 if side<0 else River.W-lane.x-lane.y/2.0
+			var px: float=bank/2.0 if side<0 else River.W-bank/2.0
+			var large: bool=posmod(index*7+side*3+m.sector,4)==0
+			var name: String="tree" if large else ("rock" if posmod(index+side,5)==0 else "grass")
+			var extent:=Vector2(12,19) if name=="tree" else Vector2(8,8)
+			if bank<extent.x+4.0:
+				continue
+			var fits: bool=true
+			for dz: float in [-extent.y/2.0,0.0,extent.y/2.0]:
+				var sample: Vector2=m.corridor(z+dz)
+				fits=fits and (px+extent.x/2.0+2.0<=sample.x-sample.y/2.0 if side<0 else px-extent.x/2.0-2.0>=sample.x+sample.y/2.0)
+			if fits:
+				sprite(c,name,Vector2(px,sy),extent)
+		if island.y>=30.0 and posmod(index,2)==0:
+			var fits: bool=true
+			for dz: float in [-10.0,10.0]:
+				var sample: Vector2=m.geometry.island_at(z+dz)
+				fits=fits and absf(sample.x-island.x)+8.0<=sample.y/2.0
+			if fits:
+				sprite(c,"tree",Vector2(island.x,sy),Vector2(12,19))
+
+func _road(c: CanvasItem,m: RefCounted,world: Rect2,is_span: bool) -> void:
+	var full:=Rect2(world.position.x,64+m.screen_y(world.end.y),world.size.x,world.size.y)
+	var r:=full.intersection(FIELD)
+	if not r.has_area():
+		return
+	c.draw_rect(r,Color("#293c46") if is_span else Color("#59615b"))
+	for dy: float in [0.0,20.0]:
+		var edge:=Rect2(full.position+Vector2(0,dy),Vector2(full.size.x,4)).intersection(FIELD)
+		if edge.has_area():
+			c.draw_rect(edge,Color("#a3aaa0") if is_span else Color("#7c8374"))
+	# Lane stripe uses one global phase; land remains identical after destruction.
+	for px in range(floori(full.position.x/18.0)*18,ceili(full.end.x),18):
+		var mark:=Rect2(float(px)+3.0,full.position.y+11.0,8.0,2.0).intersection(r)
+		if mark.has_area():
+			c.draw_rect(mark,Color("#dbcfaa"))
+	if is_span:
+		for px in range(ceili(full.position.x)+5, floori(full.end.x),12):
+			for dy: float in [1.0,21.0]:
+				var bolt:=Rect2(float(px),full.position.y+dy,2,2).intersection(r)
+				if bolt.has_area():
+					c.draw_rect(bolt,Color("#d4dfd4"))
+
+func draw(c: CanvasItem,m: RefCounted,reduced: bool,fx: Array[Dictionary],portuguese: bool) -> void:
+	# Tile is anchored to world distance, not elapsed real time; pause is static.
+	c.draw_texture_rect_region(Water,FIELD,Rect2(0,fposmod(-m.distance,64.0),360,576),Color.WHITE,false,false)
+	_land(c,m)
+	for road: Rect2 in m.geometry.land_roads():
+		_road(c,m,road,false)
+	if not m.bridge_destroyed:
+		_road(c,m,m.geometry.bridge_span(),true)
+	for o: Dictionary in m.objects:
+		if m.consumed.has(o.id):
+			continue
+		var world: Vector2=m.enemy_pos(o,m.distance)
+		var p:=Vector2(world.x,64+m.screen_y(world.y))
+		var half: Vector2=m.object_half(o)
+		if not Rect2(p-half,half*2).intersects(FIELD):
+			continue
+		if o.kind=="fuel":
+			sprite(c,"fuel",p,half*2)
+			if p.y>=100.0 and p.y<=604.0:
+				_text(c,p+Vector2(-14,4),"FUEL",11,INK)
+		elif o.kind=="boat":
+			sprite(c,"boat",p,half*2)
+			if not reduced and p.y+23.0<640.0:
+				var wake_color:=Color(0.57,0.81,0.86,0.36)
+				c.draw_line(p+Vector2(-4,17),p+Vector2(-8,23),wake_color,1)
+				c.draw_line(p+Vector2(4,17),p+Vector2(8,23),wake_color,1)
+		elif o.kind=="helicopter":
+			var frame:=0 if reduced else posmod(floori(m.elapsed*12.0),3)
+			sprite(c,"heli%d"%frame,p,half*2)
+		elif o.kind=="jet":
+			sprite(c,"jet" if float(o.side)>0.0 else "jet_left",p,half*2)
+	for shot: Dictionary in m.shots:
+		sprite(c,"shot",Vector2(shot.pos)+Vector2(0,64),Vector2(4,10))
+	var plane:=Vector2(m.x,River.Y+64)
+	var bank: String="plane" if reduced or absf(m.vx)<30.0 else ("plane_left" if m.vx<0.0 else "plane_right")
+	# Compact 24x30 silhouette: wing tips are decorative; fuselage tracks R3 radius.
+	if not reduced:
+		var flame: float=8.0+floorf(fposmod(m.elapsed*24.0,3.0))*2.0
+		sprite(c,"thrust",plane+Vector2(0,18),Vector2(6,flame))
+	sprite(c,bank,plane,Vector2(24,30))
+	if m.immune>0.0:
+		c.draw_arc(plane,18,0,TAU,24,Color("#a9d9d3"),1)
+	for event: Dictionary in fx:
+		var p: Vector2=event.point
+		if not event.screen:
+			p.y=64+m.screen_y(p.y)
+		var phase: float=clampf(float(event.age)/float(event.duration),0.0,0.999)
+		var frame:=0 if reduced else floori(phase*3.0)
+		var extent: float=24.0 if reduced else (32.0 if event.kind=="bridge" else 24.0)
+		sprite(c,"blast%d"%frame,p,Vector2.ONE*extent,FIELD,Color(1,1,1,1.0-phase*0.55))
+	# Bridge flash is decorative and centered on the removed span, never opaque.
+	if m.bridge_destroyed and m.bridge_effect>0.0 and fx.is_empty() and not reduced:
+		var center: Vector2=m.bridge_center()
+		var p:=Vector2(center.x,64+m.screen_y(center.y))
+		sprite(c,"blast1",p,Vector2(24,24),FIELD,Color(1,1,1,0.6))
+	_hud(c,m,portuguese)
+
+func _hud(c: CanvasItem,m: RefCounted,pt: bool) -> void:
+	c.draw_rect(Rect2(0,0,360,64),INK)
+	c.draw_rect(Rect2(5,5,92,54),Color("#17263a"))
+	c.draw_rect(Rect2(100,5,86,54),Color("#17263a"))
+	c.draw_rect(Rect2(189,5,100,54),Color("#17263a"))
+	_text(c,Vector2(10,19),"SCORE",11)
+	_score(c,m.score)
+	_text(c,Vector2(106,19),"VIDAS" if pt else "LIVES",11)
+	for i in range(mini(m.lives,5)):
+		sprite(c,"plane",Vector2(110+i*15,38),Vector2(12,16),Rect2(100,5,86,54))
+	_text(c,Vector2(195,19),"FUEL",11)
+	c.draw_rect(Rect2(194,27,90,18),Color("#384a59"))
+	var amount: float=clampf(float(m.energy)/100.0,0.0,1.0)
+	var color:=Color("#de604c") if m.energy<=25.0 else GOLD
+	c.draw_rect(Rect2(196,29,86.0*amount,14),color)
+	for mark in [0.25,0.5,0.75]:
+		c.draw_line(Vector2(196+86*mark,29),Vector2(196+86*mark,43),INK,1)
+	if m.energy<=25.0:
+		_text(c,Vector2(195,57),"! BAIXO" if pt else "! LOW",10,Color("#ffab86"))
+	else:
+		_text(c,Vector2(195,57),"%d%%"%roundi(m.energy),10)
+	c.draw_line(Vector2(0,63),Vector2(360,63),Color("#bbac77"),1)

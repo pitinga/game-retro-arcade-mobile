@@ -9,6 +9,8 @@ const Skyport=preload("res://games/terminal-chase/model.gd")
 const Abyss=preload("res://games/submarine-rescue/model.gd")
 const Polar=preload("res://games/ice-platformer/model.gd")
 const River=preload("res://games/river-shooter/model.gd")
+const RiverRender=preload("res://games/river-shooter/premium_render.gd")
+const RiverAudio=preload("res://games/river-shooter/presentation.gd")
 const Rally=preload("res://games/endurance-racing/model.gd")
 const Brick=preload("res://games/brick-breaker/model.gd")
 const Orbit=preload("res://games/asteroid-shooter/model.gd")
@@ -18,6 +20,11 @@ const BG:=Color("#101522")
 const WHITE:=Color("#F5F7FF")
 const MINT:=Color("#63E6C4")
 const GOLD:=Color("#FFD166")
+var river_render: RefCounted
+var river_presentation: Node
+var river_effects: bool=true
+var river_music: bool=true
+var river_reduced: bool=false
 var game_id: String
 var display_name: String
 var difficulty: String
@@ -40,6 +47,9 @@ signal restart_requested
 signal completed(result: Dictionary)
 func configure(id: String,level: String,locale: String="pt",prefs: Dictionary={},seed_value: int=0) -> void:
 	game_id=id
+	river_effects=bool(prefs.get("effects",true))
+	river_music=bool(prefs.get("music",true))
+	river_reduced=bool(prefs.get("reduced_motion",false))
 	display_name=str(Catalog.find(id).get("name",""))
 	difficulty=level
 	language=locale
@@ -69,6 +79,13 @@ func _ready() -> void:
 	host=Host.new()
 	add_child(host)
 	host.configure(model,run_seed,difficulty)
+	if game_id=="G01":
+		texture_repeat=CanvasItem.TEXTURE_REPEAT_ENABLED
+		river_render=RiverRender.new()
+		river_presentation=RiverAudio.new()
+		add_child(river_presentation)
+		river_presentation.setup(river_effects,river_music,river_reduced)
+		model.presentation_event.connect(river_presentation.on_event)
 	host.paused.connect(_on_paused)
 	host.finished.connect(_on_result)
 	pause_button=Button.new()
@@ -172,6 +189,8 @@ func _overlay(title: String,actions: Array) -> void:
 		overlay.add_child(button)
 	_place_overlay()
 	if game_id=="G01":
+		if is_instance_valid(river_presentation):
+			river_presentation.suspend()
 		set_process(false)
 	queue_redraw()
 func _show_intro() -> void:
@@ -209,6 +228,8 @@ func _resume() -> void:
 	host.resume_game()
 	if game_id=="G01":
 		set_process(host.session.state==Session.State.RUNNING)
+		if is_processing() and is_instance_valid(river_presentation):
+			river_presentation.resume()
 		queue_redraw()
 func _confirm_restart() -> void:
 	overlay_kind="confirm"
@@ -238,6 +259,8 @@ func _on_result(result: Dictionary) -> void:
 	var reason:=t("Vitória","Victory") if won else (t("Derrota","Defeat") if result.get("reason","lost")=="lost" else str(result.get("reason","")))
 	_overlay((t("VITÓRIA","VICTORY") if won else t("FIM DE JOGO","GAME OVER"))+"\n"+reason+" · "+t("Pontos: ","Score: ")+str(result.get("score",0))+"\n"+t("Recorde: ","Best: ")+str(best_score)+"\nSeed: "+str(run_seed),[[t("Repetir","Play again"),func(): restart_requested.emit()],[t("Catálogo","Catalogue"),func(): exit_requested.emit()]])
 func _process(_delta: float) -> void:
+	if game_id=="G01" and is_instance_valid(river_presentation) and is_instance_valid(host) and host.session.state==Session.State.RUNNING:
+		river_presentation.advance(_delta,model)
 	if game_id!="G01" or (is_instance_valid(host) and host.session.state==Session.State.RUNNING):
 		queue_redraw()
 func _txt(pos: Vector2,value: String,sz: int=16,color: Color=WHITE) -> void:
@@ -387,93 +410,9 @@ func _draw_shield() -> void:
 		_txt(Vector2(245,175),t("PRÓXIMA ONDA","NEXT WAVE"),20,GOLD)
 
 func _draw_river() -> void:
-	var left:=PackedVector2Array([Vector2(0,64)])
-	var right:=PackedVector2Array([Vector2(360,64)])
-	var island_left:=PackedVector2Array()
-	var island_right:=PackedVector2Array()
-	for sy in range(0,int(River.H)+1,4):
-		var z: float=model.distance+River.Y-float(sy)
-		var lane: Vector2=model.corridor(z)
-		left.append(Vector2(lane.x-lane.y/2,64+sy))
-		right.append(Vector2(lane.x+lane.y/2,64+sy))
-		var island: Vector2=model.geometry.island_at(z)
-		if island.y>0.0:
-			island_left.append(Vector2(island.x-island.y/2,64+sy))
-			island_right.append(Vector2(island.x+island.y/2,64+sy))
-	left.append(Vector2(0,64+River.H))
-	right.append(Vector2(River.W,64+River.H))
-	draw_rect(Rect2(0,64,River.W,River.H),Color("#0758A6"))
-	draw_colored_polygon(left,Color("#79B522"))
-	draw_colored_polygon(right,Color("#79B522"))
-	for i in range(1,left.size()-2):
-		draw_line(left[i],left[i+1],Color("#C79A60"),2)
-		draw_line(right[i],right[i+1],Color("#C79A60"),2)
-	if island_left.size()>=2:
-		island_right.reverse()
-		island_left.append_array(island_right)
-		draw_colored_polygon(island_left,Color("#79B522"))
-		draw_polyline(island_left,Color("#C79A60"),2)
-	# The road continues across both banks. Only its water span is destroyed.
-	var world_roads: Array[Rect2]=model.geometry.land_roads()
-	var span: Rect2=model.geometry.bridge_span()
-	if not model.bridge_destroyed:
-		world_roads.append(span)
-	for road: Rect2 in world_roads:
-		var road_rect:=Rect2(road.position.x,64+model.screen_y(road.end.y),road.size.x,road.size.y).intersection(Rect2(0,64,River.W,River.H))
-		if road_rect.has_area():
-			draw_rect(road_rect,Color("#5C626C"))
-			draw_line(Vector2(road_rect.position.x,road_rect.get_center().y),Vector2(road_rect.end.x,road_rect.get_center().y),Color("#D9D1B0"),1)
-	if model.bridge_destroyed and model.bridge_effect>0.0:
-		var center:=Vector2(span.get_center().x,64+model.screen_y(span.get_center().y))
-		if center.y>84 and center.y<620:
-			draw_arc(center,16.0+24.0*(1.0-model.bridge_effect/0.25),0,TAU,24,GOLD,3)
-	for item: Dictionary in model.objects:
-		if model.consumed.has(item.id):
-			continue
-		var world: Vector2=model.enemy_pos(item,model.distance)
-		var p:=Vector2(world.x,64+model.screen_y(world.y))
-		var half: Vector2=model.object_half(item)
-		if p.y+half.y<64 or p.y-half.y>640 or p.x+half.x<0 or p.x-half.x>360:
-			continue
-		if item.kind=="fuel":
-			var rect:=Rect2(p-half,half*2).intersection(Rect2(0,64,360,576))
-			draw_rect(rect,Color("#E9EFE0"))
-			draw_rect(rect,Color("#B64533"),false,2)
-			if p.y>104 and p.y<600:
-				_txt(p+Vector2(-13,4),"FUEL",11,BG)
-		elif item.kind=="boat" and p.y-half.y>=64 and p.y+half.y<=640:
-			draw_colored_polygon(PackedVector2Array([p+Vector2(0,-18),p+Vector2(11,-4),p+Vector2(11,14),p+Vector2(-11,14),p+Vector2(-11,-4)]),Color("#E7A77C"))
-			draw_rect(Rect2(p-Vector2(5,5),Vector2(10,12)),BG)
-		elif item.kind=="helicopter" and p.y-half.y>=64 and p.y+half.y<=640:
-			draw_rect(Rect2(p-Vector2(6,10),Vector2(12,20)),Color("#C3CED3"))
-			draw_line(p-Vector2(16,0),p+Vector2(16,0),Color("#EEE9C8"),3)
-			draw_line(p,p+Vector2(0,10),BG,2)
-		elif item.kind=="jet" and p.y-half.y>=64 and p.y+half.y<=640:
-			var d: float=item.side
-			draw_colored_polygon(PackedVector2Array([p+Vector2(17*d,0),p+Vector2(-5*d,-10),p+Vector2(-17*d,-6),p+Vector2(-10*d,0),p+Vector2(-17*d,6),p+Vector2(-5*d,10)]),Color("#E8B2A9"))
-	for shot: Dictionary in model.shots:
-		var p: Vector2=shot.pos+Vector2(0,64)
-		if p.y>=64 and p.y<=632:
-			draw_line(p,p+Vector2(0,8),WHITE,2)
-	var plane:=Vector2(model.x,River.Y+64)
-	draw_colored_polygon(PackedVector2Array([plane+Vector2(0,-15),plane+Vector2(15,10),plane+Vector2(0,5),plane+Vector2(-15,10)]),GOLD)
-	draw_line(plane+Vector2(0,-8),plane+Vector2(0,7),Color("#20557E"),3)
-	if model.immune>0:
-		draw_arc(plane,19,0,TAU,24,MINT,2)
-	# R2 functional HUD; the final sprites and effects are R4.
-	draw_rect(Rect2(0,0,360,64),BG)
-	_txt(Vector2(10,19),"SCORE",12)
-	_txt(Vector2(10,44),"%06d"%model.score,21,GOLD)
-	_txt(Vector2(106,19),t("VIDAS","LIVES"),12)
-	for i in range(mini(model.lives,5)):
-		var p:=Vector2(111+i*15,36)
-		draw_colored_polygon(PackedVector2Array([p+Vector2(0,-8),p+Vector2(6,5),p+Vector2(0,2),p+Vector2(-6,5)]),GOLD)
-	_txt(Vector2(192,19),"FUEL",12)
-	draw_rect(Rect2(192,29,92,18),Color("#364459"))
-	draw_rect(Rect2(194,31,88*clampf(float(model.energy)/100,0.0,1.0),14),Color("#D73A32") if model.energy<=25 else GOLD)
-	if model.energy<=25:
-		_txt(Vector2(192,59),t("BAIXO","LOW"),10,Color("#FF9B72"))
-	draw_line(Vector2(0,63),Vector2(360,63),GOLD,1)
+	if river_render!=null and is_instance_valid(river_presentation):
+		river_render.draw(self,model,river_reduced,river_presentation.fx,language!="en")
+
 func road_point(z: float,lateral: float) -> Vector2:
 	var depth:=clampf(1.0-z/150.0,0,1)
 	var half:=lerpf(15,172,depth)

@@ -136,9 +136,9 @@ jobs:
           timeout 90s xvfb-run -a -s "-screen 0 1600x1200x24" godot --path . --script res://tests/capture_m4.gd
           timeout 90s xvfb-run -a -s "-screen 0 1600x1200x24" godot --path . --script res://tests/capture_m5.gd
           timeout 90s xvfb-run -a -s "-screen 0 1600x1200x24" godot --path . --script res://tests/capture_m6.gd
-          test "$(find build/screenshots -name 'G*-*.png' | wc -l)" -eq 54
-          test "$(find build/screenshots -name '*.png' | wc -l)" -eq 66
-          echo 'Validated 66 screenshot files; use Capture game screenshots for persistent visual evidence.'
+          test "$(find build/screenshots -name 'G*-*.png' | wc -l)" -eq 59
+          test "$(find build/screenshots -name '*.png' | wc -l)" -eq 71
+          echo 'Validated 71 screenshot files; use Capture game screenshots for persistent visual evidence.'
 
       - name: Configurar exportador Android do Godot
         shell: bash
