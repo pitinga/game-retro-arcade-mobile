@@ -1,0 +1,26 @@
+name: Retro Arcade Visual Review
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: retro-arcade-visual-review-dispatch
+  cancel-in-progress: false
+jobs:
+  dispatch:
+    if: github.repository == 'pitinga/game-retro-arcade-mobile' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Request all ten title reviews and shared shell privately
+        env:
+          GH_TOKEN: ${{ secrets.PRIVATE_REVIEW_DISPATCH_TOKEN }}
+          SOURCE_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::error::Private review dispatch credential is not configured. Run Retro Arcade Visual Review directly in pitinga/game-mobile-builds."
+            exit 1
+          fi
+          gh workflow run retro-arcade-visual-review.yml --repo pitinga/game-mobile-builds --ref main -f source_sha="$SOURCE_SHA"
+          echo "Requested individual visual reviews. See the private workflow run for results."
