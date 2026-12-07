@@ -36,3 +36,6 @@ R6 immutable source blob SHA:
 - `assets/river-shooter/card.svg`: `5aa1a44beb9e4ec8ad59fe3ae94b817db9a075c6`
 - `assets/river-shooter/water.svg`: `baa4305902593be68f75c0eb2b00288825676909`
 - `games/river-shooter/premium_render.gd`: `11b2369407d6b9df276c876da21085ef2b47b88c`
+
+## Planned Premium Remaster 2.0 production
+[Deep visual reformulation](../docs/RIVER-RAID-VISUAL-REFORMULATION.md) defines new hero-first modular asset families, normalized frame/pivot/alpha and tile QA, original master/runtime sources and provenance records. The R6 existing assets are a rejected visual baseline, not approved production artwork. No new asset was produced at this planning checkpoint; preserve prior hashes and append new immutable records only after real creation.

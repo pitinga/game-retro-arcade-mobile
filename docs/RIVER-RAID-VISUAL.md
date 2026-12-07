@@ -70,3 +70,7 @@ The owner explicitly closed R1 after the V01–V14 concept discussion and approv
 
 ## Owner decision — review disposition (2026-12-07)
 Keep the deliberately selected RIVER RΛID name (U+039B). The visual resemblance to A is intentional, not a defect. HUD uses coherent PT-BR (PONTOS, VIDAS, COMB.) and EN (SCORE, LIVES, FUEL); world FUEL station lettering is intentional in both locales. Preserve the fixed 360×640 competitive viewport and original sparse art direction. Legal clearance is separate.
+
+
+**Active visual production plan (2026-12-07):** [Deep Visual Reformulation — Premium Remaster 2.0](RIVER-RAID-VISUAL-REFORMULATION.md). Owner rejected the current R6 art as insufficient for commercial quality. This plan is the authoritative R6 visual work breakdown and resume ledger (RV01–RV08), not a replacement of the approved gameplay or a parallel roadmap. Current visual reformulation: RV01 pending, 0/8 accepted. Hold the second Copilot review until the deeper visual iteration is presented and accepted. R6 remains open; physical audio QA proceeds independently.
+The approved R1 direction and V01–V14 remain mandatory; the R6 owner rejection concerns production quality, not the intentional name, mechanics or sparse composition. RV02 establishes a new actual-size approved production target before mass asset production. Source scale, palette and budgets are proposals until validated.
