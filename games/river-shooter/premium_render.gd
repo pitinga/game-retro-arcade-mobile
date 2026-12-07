@@ -13,7 +13,7 @@ const FRAMES: Dictionary={
 	"shot":Rect2(54,64,4,5),"thrust":Rect2(60,64,4,8)}
 const DIGITS: Array[String]=["111101101101111","010110010010111","111001111100111","111001111001111","101101111001001","111100111001111","111100111101111","111001010010010","111101111101111","111101111001111"]
 const SAND:=Color("#b8b184")
-const LAND:=Color("#548944")
+const LAND:=Color("#4c8345")
 const LIGHT:=Color("#92b45e")
 const DARK:=Color("#355c39")
 const INK:=Color("#101a2b")
@@ -27,7 +27,7 @@ func sprite(c: CanvasItem,name: String,center: Vector2,extent: Vector2,clip: Rec
 	if not clipped.has_area():
 		return
 	var ratio:=src.size/dst.size
-	var region:=Rect2(src.position+(clipped.position-dst.position)*ratio,clipped.size*ratio)
+	var region:=Rect2((src.position+(clipped.position-dst.position)*ratio)*2.0,clipped.size*ratio*2.0)
 	c.draw_texture_rect_region(Atlas,clipped,region,tint)
 
 func _text(c: CanvasItem,p: Vector2,s: String,size: int,color: Color=WHITE) -> void:
@@ -75,6 +75,14 @@ func _land(c: CanvasItem,m: RefCounted) -> void:
 	for i in range(edge_left.size()):
 		shore_left.append(edge_left[i]-Vector2(2,0))
 		shore_right.append(edge_right[i]+Vector2(2,0))
+	# Material layers follow the exact bank on the land side only.
+	var inner_left:=PackedVector2Array()
+	var inner_right:=PackedVector2Array()
+	for i in range(edge_left.size()):
+		inner_left.append(edge_left[i]-Vector2(5,0))
+		inner_right.append(edge_right[i]+Vector2(5,0))
+	c.draw_polyline(inner_left,Color("#6d9850"),3)
+	c.draw_polyline(inner_right,Color("#6d9850"),3)
 	c.draw_polyline(shore_left,SAND,3)
 	c.draw_polyline(shore_right,SAND,3)
 	c.draw_polyline(edge_left,Color("#a6d1b0"),1)
@@ -136,6 +144,15 @@ func _road(c: CanvasItem,m: RefCounted,world: Rect2,is_span: bool) -> void:
 		if mark.has_area():
 			c.draw_rect(mark,Color("#dbcfaa"))
 	if is_span:
+		# Distinct steel deck and transverse joints; no change to land road pixels.
+		for dy: float in [4.0,18.0]:
+			var rail:=Rect2(full.position+Vector2(0,dy),Vector2(full.size.x,2)).intersection(r)
+			if rail.has_area():
+				c.draw_rect(rail,Color("#82949a"))
+		for px in range(ceili(full.position.x)+12,floori(full.end.x),24):
+			var joint:=Rect2(Vector2(px,full.position.y+6),Vector2(1,12)).intersection(r)
+			if joint.has_area():
+				c.draw_rect(joint,Color("#40545b"))
 		for px in range(ceili(full.position.x)+5, floori(full.end.x),12):
 			for dy: float in [1.0,21.0]:
 				var bolt:=Rect2(float(px),full.position.y+dy,2,2).intersection(r)
@@ -199,27 +216,18 @@ func draw(c: CanvasItem,m: RefCounted,reduced: bool,fx: Array[Dictionary],portug
 		sprite(c,"blast1",p,Vector2(24,24),FIELD,Color(1,1,1,0.6))
 	_hud(c,m,portuguese,refueling)
 
-func _hud(c: CanvasItem,m: RefCounted,pt: bool,refueling: bool) -> void:
+func _hud(c: CanvasItem,m: RefCounted,_pt: bool,refueling: bool) -> void:
 	c.draw_rect(Rect2(0,0,360,64),INK)
 	c.draw_rect(Rect2(5,5,92,54),Color("#17263a"))
 	c.draw_rect(Rect2(100,5,86,54),Color("#17263a"))
 	c.draw_rect(Rect2(189,5,100,54),Color("#17263a"))
-	_text(c,Vector2(10,19),"SCORE",11)
 	_score(c,m.score)
-	_text(c,Vector2(106,19),"VIDAS" if pt else "LIVES",11)
 	for i in range(mini(m.lives,5)):
 		sprite(c,"plane",Vector2(110+i*15,38),Vector2(12,16),Rect2(100,5,86,54))
-	_text(c,Vector2(195,19),"FUEL",11)
 	c.draw_rect(Rect2(194,27,90,18),Color("#384a59"))
 	var amount: float=clampf(float(m.energy)/100.0,0.0,1.0)
 	var color:=Color("#de604c") if m.energy<=25.0 else (Color("#9fdab1") if refueling else GOLD)
 	c.draw_rect(Rect2(196,29,86.0*amount,14),color)
 	for mark in [0.25,0.5,0.75]:
 		c.draw_line(Vector2(196+86*mark,29),Vector2(196+86*mark,43),INK,1)
-	if m.energy<=25.0:
-		_text(c,Vector2(195,57),"! BAIXO" if pt else "! LOW",10,Color("#ffab86"))
-	elif refueling:
-		_text(c,Vector2(195,57),"+ ABAST." if pt else "+ REFUEL",10,Color("#a9e3c0"))
-	else:
-		_text(c,Vector2(195,57),"%d%%"%roundi(m.energy),10)
 	c.draw_line(Vector2(0,63),Vector2(360,63),Color("#bbac77"),1)

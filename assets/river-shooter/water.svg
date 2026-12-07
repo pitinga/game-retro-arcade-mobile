@@ -1,1 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" shape-rendering="crispEdges"><rect x="0" y="0" width="64" height="64" fill="#176b9e"/><rect x="0" y="0" width="64" height="8" fill="#196ea0"/><rect x="0" y="31" width="64" height="9" fill="#196da0"/><rect x="2" y="12" width="11" height="1" fill="#247aa8"/><rect x="15" y="13" width="6" height="1" fill="#247aa8"/><rect x="39" y="22" width="13" height="1" fill="#247aa8"/><rect x="35" y="23" width="4" height="1" fill="#247aa8"/><rect x="10" y="48" width="15" height="1" fill="#2275a3"/><rect x="44" y="55" width="14" height="1" fill="#2379a5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" shape-rendering="crispEdges">
+<rect width="64" height="64" fill="#14699f"/>
+<path d="M0 8H12V10H23V12H30V14H18V12H6V10H0Z M34 29H46V31H56V33H64V35H52V33H39V31H34Z M9 47H17V45H30V47H40V49H26V48H14V50H9Z" fill="#1a70a5"/>
+<path d="M5 19h9v1H5z M19 20h4v1h-4z M39 7h8v1h-8z M48 8h6v1h-6z M29 38h12v1H29z M44 39h4v1h-4z M8 58h10v1H8z M52 54h7v1h-7z" fill="#2a80ad" opacity=".7"/>
+<path d="M2 34h8v1H2z M22 4h7v1h-7z M48 47h9v1h-9z M32 59h10v1H32z" fill="#115e92" opacity=".8"/>
+</svg>
