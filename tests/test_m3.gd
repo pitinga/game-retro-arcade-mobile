@@ -487,10 +487,10 @@ func test_river_agents() -> void:
 
 func test_river_premium() -> void:
 	var atlas: Texture2D=Premium.Atlas
-	check(atlas.get_size()==Vector2(128,96),"R4 pixel atlas dimensions")
+	check(atlas.get_size()==Vector2(256,192),"R4 pixel atlas dimensions")
 	for name: String in Premium.FRAMES:
 		var frame: Rect2=Premium.FRAMES[name]
-		check(Rect2(Vector2.ZERO,atlas.get_size()).encloses(frame),"R4 atlas bounds "+name)
+		check(Rect2(Vector2.ZERO,atlas.get_size()).encloses(Rect2(frame.position*2.0,frame.size*2.0)),"R4 atlas bounds "+name)
 	check(Premium.FRAMES.fuel.size*2==River.FUEL_HALF*2,"R4 FUEL art bounds match collision")
 	check(Premium.Water.get_size()==Vector2(64,64),"R4 repeat tile dimensions")
 	for kind: String in ["shot","impact","bridge","death","fuel","low","engine","music","checkpoint"]:
@@ -525,6 +525,43 @@ func test_river_premium() -> void:
 	check(events.has("death"),"R4 actual death event")
 	print("R4 premium asset, audio and event checks; cumulative failures=",failures)
 
+func test_river_r6_ordering() -> void:
+	var interval:=River.overlap_interval(Vector2(180,0),Vector2(0,100),Vector2(180,50),Vector2(1,1))
+	check(is_equal_approx(interval.x,0.49) and is_equal_approx(interval.y,0.51),"R6 thin target swept crossing; neither endpoint inside")
+	var r:=fixture_river()
+	r.objects.append({"id":1,"kind":"boat","x":180.0,"z":40.0,"side":1.0})
+	r.shots.append({"pos":Vector2(180,River.Y)})
+	r.distance=0.0
+	var hits: Array[Dictionary]=r._hit_events(0.0,0.10)
+	check(not hits.is_empty() and hits[0].id==1 and hits[0].time>0.0 and hits[0].time<1.0,"R6 high-speed projectile crosses entire boat")
+	r=fixture_river()
+	r.objects.append({"id":1,"kind":"boat","x":180.0,"z":0.0,"side":1.0})
+	r.shots.append({"pos":Vector2(180,River.Y)})
+	check(r._resolve_world(Vector2(180,0),Vector2(180,0),0.0,1.0/60.0) and r.score==0 and not r.consumed.has(1),"R6 simultaneous enemy collision defeats shot reward")
+	r=fixture_river()
+	r.energy=0.01
+	r.objects.append({"id":1,"kind":"boat","x":180.0,"z":40.0,"side":1.0})
+	r.shots.append({"pos":Vector2(180,River.Y)})
+	check(r._resolve_world(Vector2(180,0),Vector2(180,0),0.0,0.10) and r.score==0,"R6 starvation precedes later projectile reward")
+	var passed: int=0
+	for sector_index: int in [1,8]:
+		for level: String in ["easy","normal","hard"]:
+			for side: int in [-1,1]:
+				rng.seed=42
+				r=River.new()
+				r.create(rng,level)
+				r.sector=sector_index
+				r.generate_sector(rng,180.0)
+				var initial: int=r.lives
+				for tick in range(4000):
+					r.step(river_agent_input(r,side),1.0/60.0,rng)
+					if r.sector>sector_index or r.lives<initial:
+						break
+				var ok: bool=r.sector>sector_index and r.lives==initial
+				check(ok,"R6 additional route %d %s %d at %.1f"%[sector_index,level,side,r.distance])
+				passed+=int(ok)
+	print("R6 ADDITIONAL LIVE ROUTES ",passed,"/12")
+
 func test_river_r5() -> void:
 	var app: Control=(load("res://app/main.tscn") as PackedScene).instantiate()
 	app.storage.path="user://r5-test-"+str(Time.get_ticks_usec())+".json"
@@ -558,6 +595,10 @@ func test_river_r5() -> void:
 	check(view.overlay_kind=="intro","R5 cancel returns to tutorial")
 	view._resume()
 	check(view.host.session.state==Session.State.RUNNING and not view.pause_button.disabled,"R5 resume")
+	view.model.energy=20.0
+	view._sync_river_hud()
+	check(view.river_hud[0].text=="PONTOS" and view.river_hud[2].text=="COMB. 20%" and view.river_hud[3].accessibility_name=="Combustível baixo","R6 localized semantic HUD")
+	check(view.river_hud[0].visible and view.river_hud[0].mouse_filter==Control.MOUSE_FILTER_IGNORE,"R6 semantic HUD noninteractive")
 	view.back()
 	check(view.overlay_kind=="pause" and not view.is_processing(),"R5 Back pauses")
 	view._confirm_restart()
@@ -607,6 +648,7 @@ func test_river_r5() -> void:
 func run() -> void:
 	await test_river_r5()
 	test_river_premium()
+	test_river_r6_ordering()
 	test_river_geometry_r3()
 	test_river_r2()
 	await test_river_events()
