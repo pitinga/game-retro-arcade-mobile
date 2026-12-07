@@ -1,5 +1,6 @@
 extends SceneTree
 const River=preload("res://games/river-shooter/model.gd")
+const RiverGeometry=preload("res://games/river-shooter/river_geometry.gd")
 const Rally=preload("res://games/endurance-racing/model.gd")
 const Session=preload("res://core/session.gd")
 const Host=preload("res://core/session_host.gd")
@@ -230,7 +231,61 @@ func test_river_events() -> void:
 	view.queue_free()
 	await process_frame
 
+# R3.1 candidate: conservative lateral interval propagation at maximum scroll.
+# This is a geometry-only witness, not a complete input/enemy/FUEL solver.
+func river_geometry_route(g: RefCounted,side: int) -> bool:
+	var reachable:=Vector2(g.outer_at(0.0).x,g.outer_at(0.0).x)
+	var previous_z: float=0.0
+	var z: float=0.0
+	var max_scroll: float=River.BASE_H*0.52*1.35*1.10
+	# Use less than full steering speed and extra lateral clearance.
+	while z<g.length:
+		z=minf(z+8.0,g.length)
+		var travel: float=(z-previous_z)*River.W*0.75/max_scroll
+		var expanded:=Vector2(reachable.x-travel,reachable.y+travel)
+		var lanes: Array[Vector2]=g.flight_at(z,22.0)
+		if lanes.is_empty():
+			return false
+		var target: Vector2=lanes[0 if side<0 else lanes.size()-1]
+		reachable=Vector2(maxf(expanded.x,target.x),minf(expanded.y,target.y))
+		if reachable.x>reachable.y:
+			return false
+		previous_z=z
+	return true
+
+func test_river_geometry_r3_candidate() -> void:
+	var g:=RiverGeometry.new()
+	var duplicate:=RiverGeometry.new()
+	var valid: int=0
+	for seed_value in range(1000):
+		var sector_index: int=[1,3,8][seed_value%3]
+		g.generate(seed_value,sector_index)
+		duplicate.generate(seed_value,sector_index)
+		var ok: bool=g.centers==duplicate.centers and g.widths==duplicate.widths and g.bridge_z==duplicate.bridge_z
+		var span:=g.bridge_span()
+		var roads:=g.land_roads()
+		ok=ok and is_equal_approx(roads[0].end.x,span.position.x) and is_equal_approx(roads[1].position.x,span.end.x)
+		for offset in [-RiverGeometry.ROAD_HALF,0.0,RiverGeometry.ROAD_HALF]:
+			var lane:=g.outer_at(g.bridge_z+float(offset))
+			ok=ok and is_equal_approx(lane.x,span.get_center().x) and is_equal_approx(lane.y,span.size.x)
+		for step_index in range(ceili(g.length/8.0)+1):
+			var z:=minf(float(step_index)*8.0,g.length)
+			var lane:=g.outer_at(z)
+			ok=ok and lane.x-lane.y/2.0>=RiverGeometry.MIN_BANK-0.001 and lane.x+lane.y/2.0<=River.W-RiverGeometry.MIN_BANK+0.001
+			ok=ok and lane.y>=maxf(0.32*River.W,120.0)
+			var water:=g.water_at(z)
+			for channel: Vector2 in water:
+				ok=ok and channel.y-channel.x>=120.0-0.001
+		if g.fork_z>=0.0:
+			ok=ok and g.water_at(g.fork_z).size()==2
+		ok=ok and river_geometry_route(g,-1) and river_geometry_route(g,1)
+		check(ok,"R3.1 candidate geometry/route seed %d sector %d"%[seed_value,sector_index])
+		if ok:
+			valid+=1
+	print("R3.1 GEOMETRY CANDIDATE SUMMARY ",valid,"/1000")
+
 func run() -> void:
+	test_river_geometry_r3_candidate()
 	test_river_r2()
 	await test_river_events()
 	var r:=River.new()
