@@ -47,9 +47,11 @@ jobs:
 
       - name: Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+        with:
+          cmdline-tools-version: '15859902'
 
       - name: Pacotes Android necessários
-        run: sdkmanager 'platform-tools' 'build-tools;36.1.0' 'platforms;android-36' 'cmdline-tools;latest'
+        run: sdkmanager 'platform-tools' 'build-tools;36.1.0' 'platforms;android-36'
 
       - name: Godot 4.7.2 e export templates
         uses: chickensoft-games/setup-godot@ac93246ea68518a384c1c280a496e5989341f2f6 # v2

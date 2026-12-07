@@ -7,32 +7,74 @@ func _init(file_path: String = "user://arcade.json") -> void:
 	path = file_path
 static func defaults() -> Dictionary:
 	return {"language":"pt","music":true,"effects":true,"vibration":true,"reduced_motion":false,"left_handed":false,"control_size":100,"control_opacity":100}
+var load_status: String="new"
 func load_data() -> void:
-	prefs = defaults()
-	records = {}
+	prefs=defaults()
+	records={}
+	load_status="new"
+	var damaged: bool=false
+	var salvage: Array[Dictionary]=[]
 	for candidate: String in [path,path+".bak"]:
 		if not FileAccess.file_exists(candidate):
 			continue
-		var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(candidate))
-		if not raw is Dictionary or raw.get("schema",0) != SCHEMA:
-			continue
-		var p: Variant = raw.get("prefs",{})
-		if p is Dictionary:
-			for key: String in prefs:
-				var value: Variant = p.get(key,prefs[key])
-				if key == "language" and value in ["pt","en"]:
-					prefs[key] = value
-				elif prefs[key] is bool and value is bool:
-					prefs[key] = value
-				elif key in ["control_size","control_opacity"] and (value is float or value is int) and is_finite(float(value)):
-					prefs[key] = clampi(int(value),50,150 if key == "control_size" else 100)
-		var r: Variant = raw.get("records",{})
-		if r is Dictionary:
-			for key: Variant in r:
-				var value: Variant = r[key]
-				if key is String and valid_key(key) and records.size() < 300 and (value is float or value is int) and is_finite(float(value)) and value >= 0 and value <= 9007199254740991 and floor(float(value)) == float(value):
-					records[key] = int(value)
-		return
+		var raw: Variant=JSON.parse_string(FileAccess.get_file_as_string(candidate))
+		if raw is Dictionary and raw.get("schema",0)==SCHEMA:
+			if _valid_payload(raw):
+				_read_payload(raw)
+				load_status="recovered" if candidate!=path else "ok"
+				return
+			salvage.append(raw)
+		damaged=true
+	if damaged:
+		load_status="damaged"
+		# Preserve individually valid records from both copies without rewriting on load.
+		for raw: Dictionary in salvage:
+			var prior: Dictionary=records.duplicate()
+			_read_payload(raw)
+			for key: String in prior:
+				if records.has(key) or records.size()<300:
+					records[key]=maxi(int(records.get(key,0)),int(prior[key]))
+		if not salvage.is_empty():
+			var merged: Dictionary=records
+			_read_payload(salvage[0])
+			records=merged
+
+static func _valid_pref(key: String,value: Variant) -> bool:
+	if key=="language":
+		return value in ["pt","en"]
+	if key in ["control_size","control_opacity"]:
+		return (value is float or value is int) and is_finite(float(value)) and floor(float(value))==float(value) and float(value)>=50 and float(value)<=(150 if key=="control_size" else 100)
+	return value is bool
+
+static func _valid_record(key: Variant,value: Variant) -> bool:
+	return key is String and valid_key(key) and (value is float or value is int) and is_finite(float(value)) and value>=0 and value<=9007199254740991 and floor(float(value))==float(value)
+
+static func _valid_payload(raw: Dictionary) -> bool:
+	var p: Variant=raw.get("prefs")
+	var r: Variant=raw.get("records")
+	if not p is Dictionary or not r is Dictionary or r.size()>300:
+		return false
+	for key: String in defaults():
+		if not p.has(key) or not _valid_pref(key,p[key]):
+			return false
+	for key: Variant in r:
+		if not _valid_record(key,r[key]):
+			return false
+	return true
+
+func _read_payload(raw: Dictionary) -> void:
+	prefs=defaults()
+	records={}
+	var p: Variant=raw.get("prefs",{})
+	if p is Dictionary:
+		for key: String in prefs:
+			if p.has(key) and _valid_pref(key,p[key]):
+				prefs[key]=int(p[key]) if key in ["control_size","control_opacity"] else p[key]
+	var r: Variant=raw.get("records",{})
+	if r is Dictionary:
+		for key: Variant in r:
+			if records.size()<300 and _valid_record(key,r[key]):
+				records[key]=int(r[key])
 static func valid_key(key: String) -> bool:
 	var parts := key.split(":")
 	if key.length() > 80 or parts.size() != 3 or preload("res://core/catalog.gd").find(parts[0]).is_empty() or not parts[1] in ["easy","normal","hard"] or parts[2].is_empty():
