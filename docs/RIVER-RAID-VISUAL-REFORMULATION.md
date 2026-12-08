@@ -127,3 +127,7 @@ Owner-approved R1 consolidated PNG was merged via PR #23 at 539cb2d and read bac
 ## Updated owner direction — compact catalog and direct arcade entry
 
 The December 8 follow-up supersedes the earlier G01 details/difficulty requirement. Use original illustrated cards with inline icon, name and access, then open the session directly on its standard curve; sectors raise scrolling speed automatically. RV06-A remains open for visual acceptance.
+
+
+## Owner acceptance — 2026-12-08
+RV06-A visual fidelity explicitly approved by owner after reviewing compact catalog. Exact approved runtime d8c75dc71d599d965b608dec61e466be200db436, archived capture checkpoint 7c155b5cf9ac367ddc2d8af2578efc348e8f6061; exact-head CI [48175326528](https://github.com/pitinga/game-retro-arcade-mobile/actions/runs/48175326528) succeeded. Visual weighted progress 17.5% (RV01 + RV06-A). Physical Android QA remains open, no publication. Next RV02 modular hero slice, separate branch/PR; no changes to approved catalog or gameplay. Historical earlier status entries are superseded.

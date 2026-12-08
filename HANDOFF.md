@@ -2,6 +2,9 @@
 
 Read [AGENTS.md](AGENTS.md), [ROADMAP.md](ROADMAP.md), [binding G01 art decision](docs/visual-targets/G01/ART-TARGET-DECISION.md) and [detailed handoff/history](docs/PROJECT_CONTEXT.md). This root file is the current restart entry point; existing detailed context remains at its original path to preserve links and history.
 
+## Owner acceptance — 2026-12-08
+RV06-A visual fidelity explicitly approved by owner after reviewing compact catalog. Exact approved runtime d8c75dc71d599d965b608dec61e466be200db436, archived capture checkpoint 7c155b5cf9ac367ddc2d8af2578efc348e8f6061; exact-head CI [48175326528](https://github.com/pitinga/game-retro-arcade-mobile/actions/runs/48175326528) succeeded. Visual weighted progress 17.5% (RV01 + RV06-A). Physical Android QA remains open, no publication. Next RV02 modular hero slice, separate branch/PR; no changes to approved catalog or gameplay. Historical earlier status entries are superseded.
+
 ## Current cycle — 2026-12-08, RV06-A, PR #24
 
 Branch `feat/g01-rv06a-shell`, verified runtime commit `d8c75dc71d599d965b608dec61e466be200db436`. The owner requested compact cards and direct G01 entry. The catalog now shows four full rows on a 360×640 screen, with original illustrated tiles and an icon, title and access chip per card. Descriptions remain in accessibility labels. Selecting G01 enters the existing session/tutorial. Its normal baseline uses existing automatic sector progression and the normal record key. Other games retain their own settings and historical record keys. The previous details-screen requirement is superseded.
