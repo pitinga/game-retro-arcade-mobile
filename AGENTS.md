@@ -4,6 +4,14 @@ Read [README](README.md), [project context](docs/PROJECT_CONTEXT.md), current wo
 
 Maintain actual game captures in [docs/screenshots](docs/screenshots/README.md), including source commit, state, resolution and environment. Refresh after visible changes; no mockups as evidence. Review code and visuals with the manual AI Project Review action; keep findings private, distinguish vision observations from inference, and disclose missing evidence. Xvfb is not physical Android QA.
 
+## Language and runtime version policy (mandatory)
+
+- Use the newest generally available Long-Term Support (LTS) release line and its latest supported stable patch for every programming language, runtime, compiler and relevant SDK in active development, build and CI. If the ecosystem has no formal LTS, use its newest stable release that the official maintainers recommend and actively support. Never default to preview, beta, RC, nightly or unsupported versions.
+- Before each development cycle, verify the current release and lifecycle against official sources and compare with the repository's pinned versions, CI and build manifests. Keep reproducible, explicit versions and lockfiles; do not substitute unpinned `latest` for a verified version. Report version drift and migrate through the approved development workflow, with compatibility and regression tests.
+- Distinguish the development/build toolchain from minimum supported consumer, platform, bytecode/API, upstream or benchmark-fixture compatibility. Preserve those contracts; where the latest LTS cannot be used, document the exact constraint, official evidence, approved temporary exception and migration plan. Existing pinned versions describe the current state, not a permanent exemption from this policy. Do not silently downgrade, change public contracts, or bypass review, CI or release gates.
+
+For GDScript, use the newest officially supported stable Godot release (or newest formal LTS if available); align editor and export templates, and preserve Android API/ABI and gameplay compatibility.
+
 ## Required development references
 
 **Owner policy (2026-12-07):** Every game-development cycle must consult all three named plugins in the appropriate roles: GodotPrompter for engine-specific implementation/review, Awesome Gamedev Agent Skills for relevant cross-engine disciplines, and Awesome AI-Built Games for applicable examples/discovery. Load the relevant skills before editing, document actual sources and application, and disclose unavailable references. Do not require irrelevant skills, copy external assets, or import dependencies solely to satisfy this policy.
