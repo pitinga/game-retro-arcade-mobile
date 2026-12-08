@@ -12,11 +12,11 @@ const FRAMES: Dictionary={
 	"blast0":Rect2(0,64,16,16),"blast1":Rect2(18,64,16,16),"blast2":Rect2(36,64,16,16),
 	"shot":Rect2(54,64,4,5),"thrust":Rect2(60,64,4,8)}
 const DIGITS: Array[String]=["111101101101111","010110010010111","111001111100111","111001111001111","101101111001001","111100111001111","111100111101111","111001010010010","111101111101111","111101111001111"]
-const SAND:=Color("#b8b184")
-const LAND:=Color("#4c8345")
+const SAND:=Color("#c2ab75")
+const LAND:=Color("#527744")
 const LIGHT:=Color("#92b45e")
 const DARK:=Color("#355c39")
-const INK:=Color("#101a2b")
+const INK:=Color("#0c1823")
 const GOLD:=Color("#ffd46c")
 const WHITE:=Color("#f4f5ed")
 
@@ -69,6 +69,21 @@ func _land(c: CanvasItem,m: RefCounted) -> void:
 	right.append(Vector2(360,640))
 	c.draw_colored_polygon(left,LAND)
 	c.draw_colored_polygon(right,LAND)
+	# World-anchored material clusters, fully inside the land polygons.
+	for row in range(0,576,8):
+		var z: float=m.distance+River.Y-float(row)
+		var lane: Vector2=m.corridor(z)
+		var k: int=floori(z/8.0)
+		for side: int in [-1,1]:
+			var edge: float=lane.x-lane.y/2.0 if side<0 else lane.x+lane.y/2.0
+			var width: float=edge if side<0 else 360.0-edge
+			var x: float=edge+side*(9.0+float(posmod(k*37+side*11, maxi(1,floori(width)-12))))
+			var fits: bool=true
+			for dz: float in [-3.0,3.0]:
+				var sample: Vector2=m.corridor(z+dz)
+				fits=fits and (x+3.0<sample.x-sample.y/2.0 if side<0 else x-3.0>sample.x+sample.y/2.0)
+			if fits and x>=3.0 and x<=357.0 and absf(z-m.geometry.bridge_z)>32.0:
+				c.draw_rect(Rect2(x-2.0,64.0+row,4,2),Color("#67884b") if posmod(k,3)==0 else Color("#486b40"))
 	# A narrow shoreline inside each bank leaves navigable water visually intact.
 	var shore_left:=PackedVector2Array()
 	var shore_right:=PackedVector2Array()
@@ -81,12 +96,12 @@ func _land(c: CanvasItem,m: RefCounted) -> void:
 	for i in range(edge_left.size()):
 		inner_left.append(edge_left[i]-Vector2(5,0))
 		inner_right.append(edge_right[i]+Vector2(5,0))
-	c.draw_polyline(inner_left,Color("#6d9850"),3)
+	c.draw_polyline(inner_left,Color("#79934f"),3)
 	c.draw_polyline(inner_right,Color("#6d9850"),3)
 	c.draw_polyline(shore_left,SAND,3)
 	c.draw_polyline(shore_right,SAND,3)
-	c.draw_polyline(edge_left,Color("#a6d1b0"),1)
-	c.draw_polyline(edge_right,Color("#a6d1b0"),1)
+	c.draw_polyline(edge_left,Color("#e1cea0"),1)
+	c.draw_polyline(edge_right,Color("#e1cea0"),1)
 	if il.size()>=2:
 		var perimeter:=il.duplicate()
 		var reversed:=ir.duplicate()
@@ -133,7 +148,7 @@ func _road(c: CanvasItem,m: RefCounted,world: Rect2,is_span: bool) -> void:
 	var r:=full.intersection(FIELD)
 	if not r.has_area():
 		return
-	c.draw_rect(r,Color("#293c46") if is_span else Color("#59615b"))
+	c.draw_rect(r,Color("#364b54") if is_span else Color("#62675d"))
 	for dy: float in [0.0,20.0]:
 		var edge:=Rect2(full.position+Vector2(0,dy),Vector2(full.size.x,4)).intersection(FIELD)
 		if edge.has_area():
@@ -144,6 +159,14 @@ func _road(c: CanvasItem,m: RefCounted,world: Rect2,is_span: bool) -> void:
 		if mark.has_area():
 			c.draw_rect(mark,Color("#dbcfaa"))
 	if is_span:
+		# Steel deck material and diagonal truss bays, clipped to the existing span.
+		for px in range(ceili(full.position.x)+3,floori(full.end.x)-10,12):
+			var bay:=Rect2(float(px),full.position.y+7,10,2).intersection(r)
+			if bay.has_area():
+				c.draw_rect(bay,Color("#738b90"))
+			var lower:=Rect2(float(px)+4,full.position.y+15,6,2).intersection(r)
+			if lower.has_area():
+				c.draw_rect(lower,Color("#526a73"))
 		# Distinct steel deck and transverse joints; no change to land road pixels.
 		for dy: float in [4.0,18.0]:
 			var rail:=Rect2(full.position+Vector2(0,dy),Vector2(full.size.x,2)).intersection(r)
@@ -218,9 +241,12 @@ func draw(c: CanvasItem,m: RefCounted,reduced: bool,fx: Array[Dictionary],portug
 
 func _hud(c: CanvasItem,m: RefCounted,_pt: bool,refueling: bool) -> void:
 	c.draw_rect(Rect2(0,0,360,64),INK)
-	c.draw_rect(Rect2(5,5,92,54),Color("#17263a"))
-	c.draw_rect(Rect2(100,5,86,54),Color("#17263a"))
-	c.draw_rect(Rect2(189,5,100,54),Color("#17263a"))
+	c.draw_rect(Rect2(5,5,92,54),Color("#162b3c"))
+	c.draw_rect(Rect2(100,5,86,54),Color("#162b3c"))
+	c.draw_rect(Rect2(189,5,100,54),Color("#162b3c"))
+	for panel: Rect2 in [Rect2(5,5,92,54),Rect2(100,5,86,54),Rect2(189,5,100,54)]:
+		c.draw_rect(Rect2(panel.position,Vector2(panel.size.x,1)),Color("#708d9b"))
+		c.draw_rect(Rect2(panel.position+Vector2(0,panel.size.y-1),Vector2(panel.size.x,1)),Color("#263e4b"))
 	_score(c,m.score)
 	for i in range(mini(m.lives,5)):
 		sprite(c,"plane",Vector2(110+i*15,38),Vector2(12,16),Rect2(100,5,86,54))
