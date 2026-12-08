@@ -6,10 +6,10 @@ Current scope: exclusive G01 pilot. [Detailed R0–R7 roadmap](docs/RIVER-RAID-R
 |---|---|
 | R0–R5 | Technically integrated |
 | R6 | Open; RV01 complete, 10% weighted; art concept approved |
-| RV02 archive | P0 transfer verified in PR #23; main merge/read-back pending |
-| GAME-P0-01 | Pending; FUEL indestructible while firing/refueling |
-| RV06-A | P0 pending; catalog/details first, reference and fidelity gates |
-| RV02 slice | Pending; archive required, no new style choice |
+| RV02 archive | P0 transfer verified in PR #23; merged on main; original SHA-256 verified |
+| GAME-P0-01 | Implemented and locally tested on the candidate; Android QA pending |
+| RV06-A | Candidate tested locally, owner fidelity review open |
+| RV02 slice | Pending; archive verified |
 | RV03–RV05 | Pending; modular sprites, scenery, FX |
 | RV06-B | Pending; remaining HUD and menus |
 | RV07 | Pending; regression and device optimization |

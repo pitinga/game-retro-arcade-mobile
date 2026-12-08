@@ -282,7 +282,7 @@ func _river_tutorial() -> void:
 		t("↔ Arraste para os lados para pilotar.","↔ Drag sideways to steer."),
 		t("↑ Acelere   ↓ Freie","↑ Speed up   ↓ Brake"),
 		t("Mantenha um dedo no rio para atirar.","Hold one finger on the river to fire."),
-		t("FUEL: alinhe, freie e solte o dedo para abastecer sem destruir o posto.","FUEL: align, brake and release to refuel without destroying the station."),
+		t("FUEL: freie sobre o posto para abastecer por mais tempo. Pode continuar atirando.","FUEL: brake over a station to refuel longer. You can keep firing."),
 		t("Destrua as pontes. Evite margens e inimigos.","Destroy bridges. Avoid banks and enemies.")
 	],[[t("Jogar","Play"),_resume],[t("Catálogo","Catalogue"),func(): exit_requested.emit()]],true)
 

@@ -3,11 +3,17 @@
 Read [AGENTS.md](AGENTS.md), [ROADMAP.md](ROADMAP.md), [binding G01 art decision](docs/visual-targets/G01/ART-TARGET-DECISION.md) and [detailed handoff/history](docs/PROJECT_CONTEXT.md). This root file is the current restart entry point; existing detailed context remains at its original path to preserve links and history.
 
 - Runtime baseline: a1e8ff2; capture baseline 5be9821; original R1 archive 49a2f7b (four original PNGs). Last accepted technical R0–R5; R6 open, R7 deferred. RV01 complete (10% weighted), consolidated art concept approved 2026-12-08, RV02 implementation pending.
-- Archive transfer P0 verified in PR #23 (commit e773cbedfc8fb9c938677a10cbf40fc2070030b5); exact PNG SHA-256 9aa26798f31d0b6660aeed92d8b215d9611cdab618ecd753af62d4b7c0077467; 2243185 bytes. Main merge/read-back pending; prior originals preserved.
-- Next independent P0: FUEL indestructible, shooting and refueling together, update PT/EN tutorial and regression cases. Catalog and next G01 details P0; exact approved shell reference archive and actual render approval. No style voting; implement faithful 03 target. Follow detailed dependency order.
+- Archive transfer P0 verified in PR #23 (commit e773cbedfc8fb9c938677a10cbf40fc2070030b5); exact PNG SHA-256 9aa26798f31d0b6660aeed92d8b215d9611cdab618ecd753af62d4b7c0077467; 2243185 bytes. Merged on main; original SHA-256 verified; prior originals preserved.
+- GAME-P0-01 implemented and regression-tested on the candidate. Catalog and next G01 details P0; exact approved shell reference archive and actual render approval. No style voting; implement faithful 03 target. Follow detailed dependency order.
 - Physical Android audio, touch/performance, owner acceptance, second Copilot reviews and legal gate pending. No runtime changed or tests executed in this documentation update; no publication.
 - Governance skills consulted: create-agentsmd, update-implementation-plan, docs-sync-audit, pinned upstream revision 8d5f0a6; GitHubBinaryTransfer upload-binary 0.2.0. Keep root handoff and detailed plan synchronized each cycle.
 
+
+## Current candidate verification
+
+Godot 4.7.2, Linux Xorg dummy display, Mesa llvmpipe. CI run 48157357075 validated parent c598a93 and retained zero artifacts. Reproduced 36 shell and G01 UI captures locally at each of the three target sizes, including both locales for catalog and details. Fixed wrapped access badges and oversized scrollbar. [Owner comparison at 360×640](docs/screenshots/review/rv06a-shell-review.jpg). Card artwork and terrain still lack the depth of the approved concept. Owner review and physical Android QA remain open.
+
+GAME-P0-01 now allows shots through stations while overlap continues to refill. Local M1–M6 passed, including 24/24 live routes and 3000/3000 each for geometry and fuel budget. Retest on CI at the new SHA. No change to fuel rate, hitbox or input. Continue from this entry before the historical candidate notes below.
 
 ## RV06-A implementation candidate — 2026-12-08
 

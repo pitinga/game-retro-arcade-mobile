@@ -69,8 +69,11 @@ func _reset(title: String,premium: bool=false) -> void:
 		scroll.follow_focus=true
 		var bar:=scroll.get_v_scroll_bar()
 		bar.custom_minimum_size.x=5
-		bar.add_theme_stylebox_override("scroll",CatalogUI.box(Color("#1b344a"),Color.TRANSPARENT,3,0))
-		bar.add_theme_stylebox_override("grabber",CatalogUI.box(CatalogUI.MINT,Color.TRANSPARENT,3,0))
+		for state: String in ["scroll","grabber","grabber_highlight","grabber_pressed"]:
+			var style:=CatalogUI.box(Color("#1b344a") if state=="scroll" else Color("#456986"),Color.TRANSPARENT,3,0)
+			style.content_margin_left=2
+			style.content_margin_right=2
+			bar.add_theme_stylebox_override(state,style)
 	_fit_safe()
 
 func _fit_safe() -> void:
@@ -206,7 +209,7 @@ func _river_details() -> void:
 	artwork.name="RiverHero"
 	var meta:=CatalogUI.text(content,tr2("GRÁTIS  ·  VOO  ·  RETRATO","FREE  ·  FLIGHT  ·  PORTRAIT"),12,CatalogUI.MINT,true)
 	meta.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	CatalogUI.text(content,tr2("Pilote pelo rio, destrua pontes e abasteça sem atirar.","Fly the river, destroy bridges and refuel without firing."),15,CatalogUI.TEXT)
+	CatalogUI.text(content,tr2("Sobrevoe os postos FUEL para abastecer, mesmo atirando.","Fly over FUEL stations to refuel, even while firing."),15,CatalogUI.TEXT)
 	var panel:=RiverUI.panel(content)
 	CatalogUI.text(panel,tr2("DIFICULDADE","DIFFICULTY"),12,CatalogUI.MUTED,true)
 	var option:=OptionButton.new()
@@ -229,8 +232,7 @@ func _river_details() -> void:
 	play.accessibility_name=tr2("Jogar","Play")
 	play.add_theme_font_size_override("font_size",20)
 	CatalogUI.button_style(play,true)
-	CatalogUI.text(content,tr2("Um dedo: arraste para pilotar e mantenha pressionado para atirar. Solte para abastecer.","One finger: drag to steer and hold to fire. Release to refuel."),12,CatalogUI.MUTED)
-	# The FUEL contract and both localized instructions change together in GAME-P0-01.
+	CatalogUI.text(content,tr2("Um dedo: arraste para pilotar e mantenha pressionado para atirar. Freie sobre o posto para abastecer mais.","One finger: drag to steer and hold to fire. Brake over a station to refuel longer."),12,CatalogUI.MUTED)
 	back_button.grab_focus()
 
 func _prepare_game(id: String) -> void:

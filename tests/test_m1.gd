@@ -163,6 +163,8 @@ func run() -> void:
 				var card: Button=grid.find_child(name_key,true,false)
 				check(card!=null and card.accessibility_name.contains(item.name),"RV06-A accessible title "+item.id)
 				if card!=null:
+					var access: Label=card.find_child("CardAccess",true,false)
+					check(access!=null and access.get_line_count()==1,"RV06-A single-line badge "+item.id+" "+lang)
 					var art: TextureRect=card.find_child("CardArt",true,false)
 					check(art!=null and art.texture!=null and art.mouse_filter==Control.MOUSE_FILTER_IGNORE,"RV06-A native illustration "+item.id)
 					check(card.custom_minimum_size.y>=52,"RV06-A touch target "+item.id)

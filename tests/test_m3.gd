@@ -306,7 +306,7 @@ func fuel_fixture(speed: String) -> float:
 	r.objects.append({"id":1,"kind":"fuel","x":180.0,"z":120.0,"side":1.0})
 	var start_energy: float=r.energy
 	while r.distance<180.0:
-		r.step({"down":speed=="slow","up":speed=="fast"},1.0/60,rng)
+		r.step({"down":speed=="slow","up":speed=="fast","fire":true},1.0/60,rng)
 	return r.energy-start_energy
 
 func test_river_world() -> void:
@@ -340,8 +340,14 @@ func test_river_world() -> void:
 	r=fixture_river()
 	r.energy=70.0
 	r.objects.append({"id":1,"kind":"fuel","x":180.0,"z":30.0,"side":1.0})
-	r.step({"fire":true},1.0/60,rng)
-	check(r.consumed.has(1) and r.energy<70.0,"R3 shot destroys fuel before refill")
+	var held: Dictionary={"analog":{"river":{"id":7,"capture":1,"delta":Vector2.ZERO}}}
+	r.step(held,1.0/60,rng)
+	check(not r.consumed.has(1) and r.shots.size()==1 and r.score==0,"FUEL passes shots without damage or reward")
+	check(absf(r.energy-(70.0+(River.FUEL_RATE-5.0)/60.0))<0.001,"Held fire refills during overlap")
+	r.objects.append({"id":2,"kind":"boat","x":180.0,"z":66.0,"side":1.0})
+	for tick in range(6):
+		r.step({},1.0/60,rng)
+	check(not r.consumed.has(1) and r.consumed.has(2) and r.score==60,"In-flight shot reaches boat through FUEL after release")
 	r=fixture_river()
 	r.energy=70.0
 	r.objects.append({"id":1,"kind":"fuel","x":203.0,"z":120.0,"side":1.0})
@@ -458,7 +464,7 @@ func river_agent_input(r: RefCounted,side: int) -> Dictionary:
 	for o: Dictionary in r.objects:
 		if o.kind=="fuel" and not r.consumed.has(o.id) and float(o.z)-r.distance>=-55.0 and float(o.z)-r.distance<135.0:
 			target=float(o.x)
-			fire=false
+			fire=true
 			break
 	# Brake early based on the actual keyboard acceleration (1080u/s²).
 	var stop_distance: float=r.vx*absf(r.vx)/(2.0*3.0*River.W)

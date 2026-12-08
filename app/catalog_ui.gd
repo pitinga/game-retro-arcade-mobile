@@ -76,13 +76,15 @@ static func badge(parent: Control,value: String,accent: Color) -> Label:
 	style.content_margin_bottom=2
 	panel.add_theme_stylebox_override("panel",style)
 	parent.add_child(panel)
-	return text(panel,value,10,accent,true)
+	var label:=text(panel,value,10,accent,true)
+	label.autowrap_mode=TextServer.AUTOWRAP_OFF
+	return label
 
 static func card(parent: Control,id: String,title: String,status: String,description: String,accent: Color,action: Callable) -> Button:
 	var b:=Button.new()
 	b.name="RiverCard" if id=="G01" else "CatalogCard"+id
 	b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	b.custom_minimum_size.y=158
+	b.custom_minimum_size.y=147
 	b.accessibility_name=title+" · "+status+" · "+description
 	b.tooltip_text=title+" · "+status
 	button_style(b)
@@ -104,7 +106,7 @@ static func card(parent: Control,id: String,title: String,status: String,descrip
 	art.name="CardArt"
 	var name_label:=text(stack,title,14,TEXT,true)
 	name_label.name="CardTitle"
-	name_label.custom_minimum_size.y=30
+	name_label.custom_minimum_size.y=19
 	name_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 	var access:=badge(stack,status,accent)
 	access.name="CardAccess"
