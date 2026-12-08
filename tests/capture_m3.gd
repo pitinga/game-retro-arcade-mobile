@@ -108,6 +108,28 @@ func run() -> void:
 					quit(1)
 					return
 				print("R4 paired bridge pixel check passed")
+				# RV02: compare every pixel in the bridge row band outside the span.
+				# Allow a two-pixel raster boundary tolerance, not changed land roads.
+				var span: Rect2=m.geometry.bridge_span()
+				var span_screen:=Rect2(offset+Vector2(span.position.x,64.0+m.screen_y(span.end.y))*scale,span.size*scale)
+				var band_y0: int=maxi(0,floori(span_screen.position.y)+2)
+				var band_y1: int=mini(intact.get_height(),ceili(span_screen.end.y)-2)
+				var outside_changes: int=0
+				var inside_changes: int=0
+				for py in range(band_y0,band_y1):
+					for px in range(intact.get_width()):
+						if intact.get_pixel(px,py)==opened.get_pixel(px,py):
+							continue
+						if px<floori(span_screen.position.x)-2 or px>=ceili(span_screen.end.x)+2:
+							outside_changes+=1
+						elif px>ceili(span_screen.position.x)+2 and px<floori(span_screen.end.x)-2:
+							inside_changes+=1
+				if outside_changes!=0 or inside_changes==0:
+					push_error("RV02 bridge pair outside=%d inside=%d"%[outside_changes,inside_changes])
+					quit(1)
+					return
+				print("RV02 bridge band invariant: outside=",outside_changes," inside=",inside_changes)
+
 				m.sector=8
 				m.generate_sector(view.host.session.rng,180.0)
 				m.distance=m.geometry.fork_z-180.0

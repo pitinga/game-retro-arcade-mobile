@@ -501,6 +501,19 @@ func test_river_premium() -> void:
 		check(Rect2(Vector2.ZERO,atlas.get_size()).encloses(Rect2(frame.position*2.0,frame.size*2.0)),"R4 atlas bounds "+name)
 	check(Premium.FRAMES.fuel.size*2==River.FUEL_HALF*2,"R4 FUEL art bounds match collision")
 	check(Premium.Water.get_size()==Vector2(64,64),"R4 repeat tile dimensions")
+	# Source alpha/gutters and target-specific palette checks at native atlas density.
+	var pixels: Image=atlas.get_image()
+	check(pixels!=null and not pixels.is_empty(),"RV02 readable atlas source")
+	if pixels!=null and not pixels.is_empty():
+		check(pixels.get_pixel(34,0).a<0.01 and pixels.get_pixel(122,55).a<0.01,"RV02 transparent atlas gutters")
+		var red_count: int=0
+		for py in range(40,116):
+			for px in range(84,120):
+				var pixel: Color=pixels.get_pixel(px,py)
+				if pixel.a>0.9 and pixel.r>0.6 and pixel.r>pixel.g*1.6 and pixel.r>pixel.b*1.6:
+					red_count+=1
+		check(red_count>150,"RV02 red FUEL panel source")
+
 	for kind: String in ["shot","impact","bridge","death","fuel","low","engine","music","checkpoint"]:
 		var sound:=Presentation._stream(kind)
 		check(sound.mix_rate==16000 and sound.data.size()>0 and sound.data.size()%2==0,"R4 synthesized audio "+kind)

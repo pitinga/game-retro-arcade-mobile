@@ -12,8 +12,8 @@ const FRAMES: Dictionary={
 	"blast0":Rect2(0,64,16,16),"blast1":Rect2(18,64,16,16),"blast2":Rect2(36,64,16,16),
 	"shot":Rect2(54,64,4,5),"thrust":Rect2(60,64,4,8)}
 const DIGITS: Array[String]=["111101101101111","010110010010111","111001111100111","111001111001111","101101111001001","111100111001111","111100111101111","111001010010010","111101111101111","111101111001111"]
-const SAND:=Color("#c2ab75")
-const LAND:=Color("#527744")
+const SAND:=Color("#d6b657")
+const LAND:=Color("#4c803d")
 const LIGHT:=Color("#92b45e")
 const DARK:=Color("#355c39")
 const INK:=Color("#0c1823")
@@ -69,21 +69,24 @@ func _land(c: CanvasItem,m: RefCounted) -> void:
 	right.append(Vector2(360,640))
 	c.draw_colored_polygon(left,LAND)
 	c.draw_colored_polygon(right,LAND)
-	# World-anchored material clusters, fully inside the land polygons.
-	for row in range(0,576,8):
-		var z: float=m.distance+River.Y-float(row)
+	# Stable world-space material clusters: move with the terrain, not the screen grid.
+	var material_first:=floori((m.distance+River.Y-River.H)/12.0)
+	for k in range(material_first,material_first+50):
+		var z: float=k*12.0+float(posmod(k*17,5))
+		var sy: float=64.0+m.screen_y(z)
+		if sy<67.0 or sy>637.0 or absf(z-m.geometry.bridge_z)<=32.0:
+			continue
 		var lane: Vector2=m.corridor(z)
-		var k: int=floori(z/8.0)
 		for side: int in [-1,1]:
 			var edge: float=lane.x-lane.y/2.0 if side<0 else lane.x+lane.y/2.0
 			var width: float=edge if side<0 else 360.0-edge
-			var x: float=edge+side*(9.0+float(posmod(k*37+side*11, maxi(1,floori(width)-12))))
+			var x: float=edge+side*(9.0+float(posmod(k*37+side*11,maxi(1,floori(width)-12))))
 			var fits: bool=true
-			for dz: float in [-3.0,3.0]:
+			for dz: float in [-3.0,0.0,3.0]:
 				var sample: Vector2=m.corridor(z+dz)
 				fits=fits and (x+3.0<sample.x-sample.y/2.0 if side<0 else x-3.0>sample.x+sample.y/2.0)
-			if fits and x>=3.0 and x<=357.0 and absf(z-m.geometry.bridge_z)>32.0:
-				c.draw_rect(Rect2(x-2.0,64.0+row,4,2),Color("#67884b") if posmod(k,3)==0 else Color("#486b40"))
+			if fits and x>=3.0 and x<=357.0:
+				c.draw_rect(Rect2(x-2.0,sy-1.0,4,2),Color("#729b3e") if posmod(k,3)==0 else Color("#3d7137"))
 	# A narrow shoreline inside each bank leaves navigable water visually intact.
 	var shore_left:=PackedVector2Array()
 	var shore_right:=PackedVector2Array()
@@ -96,12 +99,12 @@ func _land(c: CanvasItem,m: RefCounted) -> void:
 	for i in range(edge_left.size()):
 		inner_left.append(edge_left[i]-Vector2(5,0))
 		inner_right.append(edge_right[i]+Vector2(5,0))
-	c.draw_polyline(inner_left,Color("#79934f"),3)
-	c.draw_polyline(inner_right,Color("#6d9850"),3)
+	c.draw_polyline(inner_left,Color("#91aa47"),3)
+	c.draw_polyline(inner_right,Color("#91aa47"),3)
 	c.draw_polyline(shore_left,SAND,3)
 	c.draw_polyline(shore_right,SAND,3)
-	c.draw_polyline(edge_left,Color("#e1cea0"),1)
-	c.draw_polyline(edge_right,Color("#e1cea0"),1)
+	c.draw_polyline(edge_left,Color("#f2d77b"),1)
+	c.draw_polyline(edge_right,Color("#f2d77b"),1)
 	if il.size()>=2:
 		var perimeter:=il.duplicate()
 		var reversed:=ir.duplicate()
@@ -148,16 +151,16 @@ func _road(c: CanvasItem,m: RefCounted,world: Rect2,is_span: bool) -> void:
 	var r:=full.intersection(FIELD)
 	if not r.has_area():
 		return
-	c.draw_rect(r,Color("#364b54") if is_span else Color("#62675d"))
+	c.draw_rect(r,Color("#657985") if is_span else Color("#626a6f"))
 	for dy: float in [0.0,20.0]:
 		var edge:=Rect2(full.position+Vector2(0,dy),Vector2(full.size.x,4)).intersection(FIELD)
 		if edge.has_area():
-			c.draw_rect(edge,Color("#a3aaa0") if is_span else Color("#7c8374"))
+			c.draw_rect(edge,Color("#c7d1d3") if is_span else Color("#9ca6a4"))
 	# Lane stripe uses one global phase; land remains identical after destruction.
 	for px in range(floori(full.position.x/18.0)*18,ceili(full.end.x),18):
 		var mark:=Rect2(float(px)+3.0,full.position.y+11.0,8.0,2.0).intersection(r)
 		if mark.has_area():
-			c.draw_rect(mark,Color("#dbcfaa"))
+			c.draw_rect(mark,Color("#f4ca54"))
 	if is_span:
 		# Steel deck material and diagonal truss bays, clipped to the existing span.
 		for px in range(ceili(full.position.x)+3,floori(full.end.x)-10,12):
@@ -200,8 +203,6 @@ func draw(c: CanvasItem,m: RefCounted,reduced: bool,fx: Array[Dictionary],portug
 			continue
 		if o.kind=="fuel":
 			sprite(c,"fuel",p,half*2)
-			if p.y>=100.0 and p.y<=604.0:
-				_text(c,p+Vector2(-14,4),"FUEL",11,INK)
 		elif o.kind=="boat":
 			sprite(c,"boat",p,half*2)
 			if not reduced and p.y+23.0<640.0:
