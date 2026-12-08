@@ -8,7 +8,7 @@ Current scope: exclusive G01 pilot. [Detailed R0–R7 roadmap](docs/RIVER-RAID-R
 | R6 | Open; RV01 complete, 10% weighted; art concept approved |
 | RV02 archive | P0 transfer verified in PR #23; merged on main; original SHA-256 verified |
 | GAME-P0-01 | Implemented and locally tested on the candidate; Android QA pending |
-| RV06-A | Candidate tested locally, owner fidelity review open |
+| RV06-A | Compact illustrated catalog and direct G01 session; owner fidelity review open |
 | RV02 slice | Pending; archive verified |
 | RV03–RV05 | Pending; modular sprites, scenery, FX |
 | RV06-B | Pending; remaining HUD and menus |

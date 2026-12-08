@@ -127,11 +127,11 @@ func _catalog() -> void:
 	if OS.has_feature("android"):
 		DisplayServer.screen_set_orientation(DisplayServer.SCREEN_PORTRAIT)
 	_reset("",true)
-	CatalogUI.preview(content,CatalogUI.HEADER,66)
-	var brand:=CatalogUI.text(content,"RETRO ARCADE",27,CatalogUI.MINT,true)
+	content.add_theme_constant_override("separation",4)
+	var banner:=CatalogUI.preview(content,CatalogUI.HEADER,48)
+	banner.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	var brand:=CatalogUI.text(content,"RETRO ARCADE",23,CatalogUI.MINT,true)
 	brand.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	var sub:=CatalogUI.text(content,tr2("10 mundos · versão em desenvolvimento","10 worlds · development version"),12,CatalogUI.MUTED)
-	sub.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	if storage.load_status=="recovered":
 		_label(tr2("Dados recuperados da cópia de segurança.","Data recovered from backup."),13,GOLD)
 	elif storage.load_status=="damaged":
@@ -139,7 +139,7 @@ func _catalog() -> void:
 	var utility:=HBoxContainer.new()
 	utility.add_theme_constant_override("separation",8)
 	content.add_child(utility)
-	var caption:=CatalogUI.text(utility,"QA DEBUG · PRO TEST ONLY" if qa_enabled() else tr2("COLEÇÃO ARCADE","ARCADE COLLECTION"),10,CatalogUI.GOLD if qa_enabled() else CatalogUI.MUTED,true)
+	var caption:=CatalogUI.text(utility,"QA DEBUG · PRO TEST ONLY" if qa_enabled() else tr2("10 mundos · em desenvolvimento","10 worlds · in development"),10,CatalogUI.GOLD if qa_enabled() else CatalogUI.MUTED,true)
 	caption.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	caption.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 	var settings:=_button(tr2("Configurações","Settings"),_settings,utility)
@@ -170,7 +170,7 @@ func _details(id: String) -> void:
 	selected = id
 	page = "details"
 	if id=="G01" and can_play(id):
-		_river_details()
+		_start_game(id)
 		return
 	_reset(item.name)
 	_button(tr2("Voltar","Back"),_catalog)
@@ -195,45 +195,6 @@ func _details(id: String) -> void:
 	else:
 		var play := _button(tr2("Em breve · gameplay pendente","Coming soon · gameplay pending"),func() -> void: pass)
 		play.disabled=true
-
-func _river_details() -> void:
-	_reset("",true)
-	var back_button:=_button(tr2("‹  Catálogo","‹  Catalogue"),_catalog)
-	back_button.name="RiverBack"
-	back_button.accessibility_name=tr2("Voltar ao catálogo","Back to catalogue")
-	back_button.custom_minimum_size.y=44
-	CatalogUI.button_style(back_button)
-	var title:=CatalogUI.text(content,str(Catalog.find("G01").name),29,CatalogUI.GOLD,true)
-	title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	var artwork:=CatalogUI.preview(content,CatalogUI.ART["G01"],138)
-	artwork.name="RiverHero"
-	var meta:=CatalogUI.text(content,tr2("GRÁTIS  ·  VOO  ·  RETRATO","FREE  ·  FLIGHT  ·  PORTRAIT"),12,CatalogUI.MINT,true)
-	meta.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	CatalogUI.text(content,tr2("Sobrevoe os postos FUEL para abastecer, mesmo atirando.","Fly over FUEL stations to refuel, even while firing."),15,CatalogUI.TEXT)
-	var panel:=RiverUI.panel(content)
-	CatalogUI.text(panel,tr2("DIFICULDADE","DIFFICULTY"),12,CatalogUI.MUTED,true)
-	var option:=OptionButton.new()
-	option.name="RiverDifficulty"
-	option.accessibility_name=tr2("Dificuldade","Difficulty")
-	option.custom_minimum_size.y=48
-	option.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	var levels: Array[String]=["easy","normal","hard"]
-	for value: String in levels:
-		option.add_item(RiverUI.difficulty_name(value,storage.prefs.language=="pt"))
-	option.select(levels.find(level))
-	panel.add_child(option)
-	var record:=CatalogUI.text(panel,tr2("Recorde: ","Best: ")+str(storage.records.get("G01:"+level+":1",0)),20,CatalogUI.GOLD,true)
-	record.name="RiverBest"
-	option.item_selected.connect(func(index: int) -> void:
-		level=levels[index]
-		record.text=tr2("Recorde: ","Best: ")+str(storage.records.get("G01:"+level+":1",0)))
-	var play:=_button(tr2("JOGAR","PLAY"),_prepare_game.bind("G01"))
-	play.name="RiverPlay"
-	play.accessibility_name=tr2("Jogar","Play")
-	play.add_theme_font_size_override("font_size",20)
-	CatalogUI.button_style(play,true)
-	CatalogUI.text(content,tr2("Um dedo: arraste para pilotar e mantenha pressionado para atirar. Freie sobre o posto para abastecer mais.","One finger: drag to steer and hold to fire. Brake over a station to refuel longer."),12,CatalogUI.MUTED)
-	back_button.grab_focus()
 
 func _prepare_game(id: String) -> void:
 	if not can_play(id) or not id in READY_GAMES:
@@ -261,12 +222,13 @@ func _start_game(id: String) -> void:
 	shell=null
 	var view:=GameView.new()
 	var prefs: Dictionary=storage.prefs.duplicate(true)
-	prefs["best_score"]=storage.records.get(id+":"+level+":1",0)
-	view.configure(id,level,storage.prefs.language,prefs)
+	var session_level: String="normal" if id=="G01" else level
+	prefs["best_score"]=storage.records.get(id+":"+session_level+":1",0)
+	view.configure(id,session_level,storage.prefs.language,prefs)
 	active_game=view
 	view.exit_requested.connect(_catalog)
 	view.restart_requested.connect(_start_game.bind(id))
-	view.completed.connect(_game_completed.bind(id,level))
+	view.completed.connect(_game_completed.bind(id,session_level))
 	add_child(view)
 	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 func _game_completed(result: Dictionary,id: String,difficulty: String) -> void:

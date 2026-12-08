@@ -27,16 +27,14 @@ func run() -> void:
 		var tag:= "G01-"+str(dims.x)+"x"+str(dims.y)+"-"+lang
 		var alternate: String="pt" if lang=="en" else "en"
 		app.storage.prefs.language=alternate
-		app._details("G01")
-		if not await snap("G01-"+str(dims.x)+"x"+str(dims.y)+"-"+alternate+"-fixture-details"):
+		app._catalog()
+		app.find_child("RiverCard",true,false).pressed.emit()
+		if not await snap("G01-"+str(dims.x)+"x"+str(dims.y)+"-"+alternate+"-tutorial"):
 			quit(1)
 			return
 		app.storage.prefs.language=lang
-		app._details("G01")
-		if not await snap(tag+"-fixture-details"):
-			quit(1)
-			return
-		app._start_game("G01")
+		app._catalog()
+		app.find_child("RiverCard",true,false).pressed.emit()
 		await process_frame
 		var view: Control=app.active_game
 		view.host.set_process(false)
@@ -44,6 +42,9 @@ func run() -> void:
 			quit(1)
 			return
 		view._resume()
+		if not await snap(tag+"-arcade-start"):
+			quit(1)
+			return
 		view.pause_game()
 		view._confirm_exit()
 		if not await snap(tag+"-confirm-exit"):

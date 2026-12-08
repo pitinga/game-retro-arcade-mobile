@@ -165,6 +165,9 @@ func run() -> void:
 				if card!=null:
 					var access: Label=card.find_child("CardAccess",true,false)
 					check(access!=null and access.get_line_count()==1,"RV06-A single-line badge "+item.id+" "+lang)
+					var title: Label=card.find_child("CardTitle",true,false)
+					check(title.get_line_count()==1,"Single-line title "+item.id+" "+lang)
+					check(card.find_child("CardIcon",true,false)!=null and title.get_parent()==access.get_parent().get_parent(),"Icon, title and access share a row "+item.id)
 					var art: TextureRect=card.find_child("CardArt",true,false)
 					check(art!=null and art.texture!=null and art.mouse_filter==Control.MOUSE_FILTER_IGNORE,"RV06-A native illustration "+item.id)
 					check(card.custom_minimum_size.y>=52,"RV06-A touch target "+item.id)
@@ -173,11 +176,9 @@ func run() -> void:
 		if river!=null:
 			river.pressed.emit()
 			await process_frame
-			check(app.page=="details" and app.selected=="G01" and app.find_child("RiverPlay",true,false)!=null,"RV06-A river navigation "+lang)
-			var back: Button=app.find_child("RiverBack",true,false)
-			if back!=null:
-				back.pressed.emit()
-			check(app.page=="catalog","RV06-A back navigation "+lang)
+			check(app.page=="game" and app.selected=="G01" and app.active_game!=null,"Direct G01 launch "+lang)
+			app.active_game.exit_requested.emit()
+			check(app.page=="catalog","Game exit returns to catalog "+lang)
 	app.storage.prefs.language="pt"
 	app._details("G04")
 	check(app.page=="details" and not app.commerce.can_access("G04"),"R01 locked details")

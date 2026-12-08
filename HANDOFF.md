@@ -2,6 +2,14 @@
 
 Read [AGENTS.md](AGENTS.md), [ROADMAP.md](ROADMAP.md), [binding G01 art decision](docs/visual-targets/G01/ART-TARGET-DECISION.md) and [detailed handoff/history](docs/PROJECT_CONTEXT.md). This root file is the current restart entry point; existing detailed context remains at its original path to preserve links and history.
 
+## Current cycle — 2026-12-08, RV06-A, PR #24
+
+Branch `feat/g01-rv06a-shell`, previous verified remote commit `3d948f49`. The owner requested compact cards and direct G01 entry. The catalog now shows four full rows on a 360×640 screen, with original illustrated tiles and an icon, title and access chip per card. Descriptions remain in accessibility labels. Selecting G01 enters the existing session/tutorial. Its normal baseline uses existing automatic sector progression and the normal record key. Other games retain their own settings and historical record keys. The previous details-screen requirement is superseded.
+
+Verified locally with Godot 4.7.2, Linux Xorg/Mesa, Portuguese and English at 360×640, 360×800 and 411×890. [Reference and actual current catalog](docs/screenshots/review/compact-catalog.jpg). M1–M6 passed; M3 exercises direct entry, record isolation and increased scroll speed after sector advancement. Remote checks are on [PR #24](https://github.com/pitinga/game-retro-arcade-mobile/pull/24). Owner fidelity review and physical Android testing remain open. Next: review the actual catalog with the owner; keep the G01 gameplay art slice separate. Applied GodotPrompter responsive-ui, game-ui-ux, game-discovery and docs-sync-audit. No external art or gameplay dependency.
+
+## Previous checkpoints
+
 - Runtime baseline: a1e8ff2; capture baseline 5be9821; original R1 archive 49a2f7b (four original PNGs). Last accepted technical R0–R5; R6 open, R7 deferred. RV01 complete (10% weighted), consolidated art concept approved 2026-12-08, RV02 implementation pending.
 - Archive transfer P0 verified in PR #23 (commit e773cbedfc8fb9c938677a10cbf40fc2070030b5); exact PNG SHA-256 9aa26798f31d0b6660aeed92d8b215d9611cdab618ecd753af62d4b7c0077467; 2243185 bytes. Merged on main; original SHA-256 verified; prior originals preserved.
 - GAME-P0-01 implemented and regression-tested on the candidate. Catalog and next G01 details P0; exact approved shell reference archive and actual render approval. No style voting; implement faithful 03 target. Follow detailed dependency order.
@@ -9,7 +17,7 @@ Read [AGENTS.md](AGENTS.md), [ROADMAP.md](ROADMAP.md), [binding G01 art decision
 - Governance skills consulted: create-agentsmd, update-implementation-plan, docs-sync-audit, pinned upstream revision 8d5f0a6; GitHubBinaryTransfer upload-binary 0.2.0. Keep root handoff and detailed plan synchronized each cycle.
 
 
-## Current candidate verification
+## Previous candidate verification
 
 Godot 4.7.2, Linux Xorg dummy display, Mesa llvmpipe. CI run 48157357075 validated parent c598a93 and retained zero artifacts. Reproduced 36 shell and G01 UI captures locally at each of the three target sizes, including both locales for catalog and details. Fixed wrapped access badges and oversized scrollbar. [Owner comparison at 360×640](docs/screenshots/review/rv06a-shell-review.jpg). Card artwork and terrain still lack the depth of the approved concept. Owner review and physical Android QA remain open.
 

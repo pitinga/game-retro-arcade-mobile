@@ -387,7 +387,7 @@ func _on_result(result: Dictionary) -> void:
 		match str(result.get("loss_cause","collision")):
 			"fuel": cause=t("Combustível esgotado","Out of fuel")
 			"bridge": cause=t("Ponte não destruída","Bridge not destroyed")
-		var lines: Array=[cause,t("Setor: %d · %s","Sector: %d · %s")%[int(result.get("progress",1)),RiverUI.difficulty_name(difficulty,language=="pt")],t("Recorde: %d","Best: %d")%best_score]
+		var lines: Array=[cause,t("Setor: %d","Sector: %d")%int(result.get("progress",1)),t("Recorde: %d","Best: %d")%best_score]
 		if not saved:
 			lines.append(t("Não foi possível salvar o recorde.","Could not save the record."))
 		var heading: String=t("NOVO RECORDE!","NEW BEST!") if river_result_new else t("Fim de jogo","Game over")

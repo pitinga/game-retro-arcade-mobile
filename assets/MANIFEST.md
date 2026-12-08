@@ -49,3 +49,7 @@ The owner approved **R1-Proposta-Visual-Unica-Corrigida.png**, the single consol
 
 ## RV06-A shell-only original illustrations
 New `assets/shell/header.svg` (320×80) and `assets/shell/G01.svg`–`G10.svg` (320×144) are original project-authored vector illustrations generated as native code assets for the shell, not copied from approved mockup or third-party sources, not runtime gameplay sprites, and not final art for other nine titles. Keep original approved catalog PNG only under docs/visual-targets/shell/RV06-A. Actual rendered appearance and owner approval pending. No licensed external fonts or new dependencies.
+
+## Compact illustrated catalog — 2026-12-08
+
+`assets/shell/catalog-art.webp` is an original AI-generated sheet of ten project-specific illustrations, cropped and packed into 400×160 tiles for this catalog. The source prompt described independent landscapes and subjects. The approved UI concept supplied layout guidance only. `card-icons.svg` contains ten original vector pictograms; `header.svg` is the revised 360×52 sunset/joystick banner. All three assets are shell-only. The older individual previews above document the prior candidate.

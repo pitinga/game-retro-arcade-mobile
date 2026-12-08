@@ -8,18 +8,16 @@ const TEXT:=Color("#f4f5f8")
 const MUTED:=Color("#c3d5e3")
 const BORDER:=Color("#456986")
 const HEADER=preload("res://assets/shell/header.svg")
-const ART={
-	"G01":preload("res://assets/shell/G01.svg"),
-	"G02":preload("res://assets/shell/G02.svg"),
-	"G03":preload("res://assets/shell/G03.svg"),
-	"G04":preload("res://assets/shell/G04.svg"),
-	"G05":preload("res://assets/shell/G05.svg"),
-	"G06":preload("res://assets/shell/G06.svg"),
-	"G07":preload("res://assets/shell/G07.svg"),
-	"G08":preload("res://assets/shell/G08.svg"),
-	"G09":preload("res://assets/shell/G09.svg"),
-	"G10":preload("res://assets/shell/G10.svg")
-}
+const CARD_ART=preload("res://assets/shell/catalog-art.webp")
+const CARD_ICONS=preload("res://assets/shell/card-icons.svg")
+
+static func region(source: Texture2D,rect: Rect2) -> AtlasTexture:
+	var tile:=AtlasTexture.new()
+	tile.atlas=source
+	tile.region=rect
+	tile.filter_clip=true
+	return tile
+
 static func box(fill: Color,edge: Color,radius: int=10,width: int=1) -> StyleBoxFlat:
 	var s:=StyleBoxFlat.new()
 	s.bg_color=fill
@@ -68,10 +66,11 @@ static func button_style(b: Button,primary: bool=false) -> void:
 static func badge(parent: Control,value: String,accent: Color) -> Label:
 	var panel:=PanelContainer.new()
 	panel.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	panel.size_flags_vertical=Control.SIZE_SHRINK_CENTER
 	panel.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	var style:=box(BG,accent,7)
-	style.content_margin_left=7
-	style.content_margin_right=7
+	style.content_margin_left=4
+	style.content_margin_right=4
 	style.content_margin_top=2
 	style.content_margin_bottom=2
 	panel.add_theme_stylebox_override("panel",style)
@@ -84,7 +83,7 @@ static func card(parent: Control,id: String,title: String,status: String,descrip
 	var b:=Button.new()
 	b.name="RiverCard" if id=="G01" else "CatalogCard"+id
 	b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	b.custom_minimum_size.y=147
+	b.custom_minimum_size.y=108
 	b.accessibility_name=title+" · "+status+" · "+description
 	b.tooltip_text=title+" · "+status
 	button_style(b)
@@ -97,19 +96,27 @@ static func card(parent: Control,id: String,title: String,status: String,descrip
 	b.add_child(margin)
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side: String in ["left","right","top","bottom"]:
-		margin.add_theme_constant_override("margin_"+side,7)
+		margin.add_theme_constant_override("margin_"+side,5)
 	var stack:=VBoxContainer.new()
 	stack.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	stack.add_theme_constant_override("separation",3)
 	margin.add_child(stack)
-	var art:=preview(stack,ART[id],58)
+	var index:=id.substr(1).to_int()-1
+	var art:=preview(stack,region(CARD_ART,Rect2((index%2)*400,floori(index/2.0)*160,400,160)),69)
 	art.name="CardArt"
-	var name_label:=text(stack,title,14,TEXT,true)
+	art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	var row:=HBoxContainer.new()
+	row.add_theme_constant_override("separation",3)
+	row.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	stack.add_child(row)
+	var icon:=preview(row,region(CARD_ICONS,Rect2(index*16,0,16,16)),16)
+	icon.name="CardIcon"
+	icon.custom_minimum_size.x=16
+	var name_label:=text(row,title,10 if title.length()>12 else 12,TEXT,true)
 	name_label.name="CardTitle"
-	name_label.custom_minimum_size.y=19
+	name_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	name_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
-	var access:=badge(stack,status,accent)
+	var access:=badge(row,status.get_slice(" · ",0),accent)
 	access.name="CardAccess"
-	var desc:=text(stack,description,11,MUTED)
-	desc.name="CardDescription"
 	return b
