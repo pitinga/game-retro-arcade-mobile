@@ -573,7 +573,7 @@ func test_river_r5() -> void:
 	app.storage.records={"G01:easy:1":100,"G01:normal:1":200,"G01:hard:1":300}
 	app._catalog()
 	var card: Button=app.find_child("RiverCard",true,false)
-	check(card!=null and card.icon!=null and card.text.contains("RIVER RΛID") and card.text.contains("GRÁTIS"),"R5 card identity/free art")
+	check(card!=null and card.find_child("CardArt",true,false)!=null and card.accessibility_name.contains("RIVER RΛID") and card.accessibility_name.contains("GRÁTIS"),"R5 card identity/free art")
 	app._details("G01")
 	var option: OptionButton=app.find_child("RiverDifficulty",true,false)
 	var record: Label=app.find_child("RiverBest",true,false)

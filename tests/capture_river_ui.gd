@@ -25,6 +25,13 @@ func run() -> void:
 		app.storage.records={"G01:normal:1":1200}
 		app.level="normal"
 		var tag:= "G01-"+str(dims.x)+"x"+str(dims.y)+"-"+lang
+		var alternate: String="pt" if lang=="en" else "en"
+		app.storage.prefs.language=alternate
+		app._details("G01")
+		if not await snap("G01-"+str(dims.x)+"x"+str(dims.y)+"-"+alternate+"-fixture-details"):
+			quit(1)
+			return
+		app.storage.prefs.language=lang
 		app._details("G01")
 		if not await snap(tag+"-fixture-details"):
 			quit(1)
@@ -75,5 +82,5 @@ func run() -> void:
 	await process_frame
 	for suffix: String in ["",".bak",".tmp",".bak.tmp"]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path+suffix))
-	print("R5 18 actual UI captures completed (injected records and terminal fixtures explicitly labeled)")
+	print("R5/RV06-A 21 actual UI captures completed (injected records and terminal fixtures explicitly labeled)")
 	quit(0)

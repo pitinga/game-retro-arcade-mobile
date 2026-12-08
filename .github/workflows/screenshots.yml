@@ -41,8 +41,8 @@ jobs:
           for test in shell m2 m3 m4 m5 m6 river_ui; do
             timeout 90s xvfb-run -a -s '-screen 0 1600x1200x24' godot --path . --script "res://tests/capture_$test.gd"
           done
-          test "$(find build/screenshots -name 'G*-*.png' | wc -l)" -eq 78
-          test "$(find build/screenshots -name '*.png' | wc -l)" -eq 90
+          test "$(find build/screenshots -name 'G*-*.png' | wc -l)" -eq 81
+          test "$(find build/screenshots -name '*.png' | wc -l)" -eq 96
           python3 - <<'PY'
           import struct
           from pathlib import Path
@@ -59,7 +59,7 @@ jobs:
           test ! -L docs && test ! -L docs/screenshots
           mkdir -p docs/screenshots
           cp -- build/screenshots/*.png docs/screenshots/
-          printf '# Capture provenance\n\n- Source commit: %s\n- Godot 4.7.2, Xvfb; not physical Android.\n- 90 captures: 12 shell and 78 game states. Filenames containing fixture are explicit test fixtures, not live-route evidence.\n' "$GITHUB_SHA" > docs/screenshots/SOURCES.md
+          printf '# Capture provenance\n\n- Source commit: %s\n- Godot 4.7.2, Xvfb; not physical Android.\n- 96 captures: 15 shell and 81 game states. Filenames containing fixture are explicit test fixtures, not live-route evidence.\n' "$GITHUB_SHA" > docs/screenshots/SOURCES.md
           git add -- docs/screenshots
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
