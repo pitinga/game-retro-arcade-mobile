@@ -500,7 +500,8 @@ func test_river_premium() -> void:
 		var frame: Rect2=Premium.FRAMES[name]
 		check(Rect2(Vector2.ZERO,atlas.get_size()).encloses(Rect2(frame.position*2.0,frame.size*2.0)),"R4 atlas bounds "+name)
 	check(Premium.FRAMES.fuel.size*2==River.FUEL_HALF*2,"R4 FUEL art bounds match collision")
-	check(Premium.Water.get_size()==Vector2(64,64),"R4 repeat tile dimensions")
+	check(Premium.Water.get_size()==Vector2(128,128),"RV02 larger repeat tile dimensions")
+	check(Premium.AIRCRAFT_EXTENT==Vector2(32,32),"RV02 bounded decorative aircraft extent")
 	# Source alpha/gutters and target-specific palette checks at native atlas density.
 	var pixels: Image=atlas.get_image()
 	check(pixels!=null and not pixels.is_empty(),"RV02 readable atlas source")

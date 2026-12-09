@@ -172,6 +172,8 @@ func _layout() -> void:
 	var logical_w: float=640 if landscape else 360
 	pause_button.position=rect.position+Vector2(logical_w-64,8)*scale
 	pause_button.size=Vector2(56,48)*scale
+	if game_id=="G01":
+		pause_button.add_theme_font_size_override("font_size",maxi(14,roundi(24.0*scale)))
 	if game_id=="G01" and river_hud.size()==4:
 		var positions: Array[Vector2]=[Vector2(10,6),Vector2(105,6),Vector2(194,6),Vector2(194,44)]
 		for i in range(4):

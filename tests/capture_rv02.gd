@@ -37,11 +37,11 @@ func bridge_pair(intact: Image, opened: Image, model: RefCounted, density: int) 
 	var margin: int=2*density
 	var outside: int=0
 	var inside: int=0
-	for y in range(maxi(0,floori(region.position.y)+margin),mini(intact.get_height(),ceili(region.end.y)-margin)):
+	for y in range(maxi(0,floori(region.position.y)-18*density),mini(intact.get_height(),ceili(region.end.y)+18*density)):
 		for x in range(intact.get_width()):
 			if intact.get_pixel(x,y)==opened.get_pixel(x,y):
 				continue
-			if x<floori(region.position.x)-margin or x>=ceili(region.end.x)+margin:
+			if x<floori(region.position.x)-margin or x>=ceili(region.end.x)+margin or y<floori(region.position.y)-margin or y>=ceili(region.end.y)+margin:
 				outside+=1
 			elif x>ceili(region.position.x)+margin and x<floori(region.end.x)-margin:
 				inside+=1

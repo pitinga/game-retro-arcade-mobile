@@ -17,7 +17,9 @@ const LAND:=Color("#4c803d")
 const LIGHT:=Color("#92b45e")
 const DARK:=Color("#355c39")
 const INK:=Color("#0c1823")
-const GOLD:=Color("#ffd46c")
+const GOLD:=Color("#ffe24b")
+const WATER_TILE:=128.0
+const AIRCRAFT_EXTENT:=Vector2(32,32)
 const WHITE:=Color("#f4f5ed")
 
 func sprite(c: CanvasItem,name: String,center: Vector2,extent: Vector2,clip: Rect2=FIELD,tint: Color=Color.WHITE) -> void:
@@ -87,6 +89,7 @@ func _land(c: CanvasItem,m: RefCounted) -> void:
 				fits=fits and (x+3.0<sample.x-sample.y/2.0 if side<0 else x-3.0>sample.x+sample.y/2.0)
 			if fits and x>=3.0 and x<=357.0:
 				c.draw_rect(Rect2(x-2.0,sy-1.0,4,2),Color("#729b3e") if posmod(k,3)==0 else Color("#3d7137"))
+				c.draw_rect(Rect2(x-2.0,sy,2,1),Color("#adc65a") if posmod(k,3)==0 else Color("#355e36"))
 	# A narrow shoreline inside each bank leaves navigable water visually intact.
 	var shore_left:=PackedVector2Array()
 	var shore_right:=PackedVector2Array()
@@ -105,6 +108,22 @@ func _land(c: CanvasItem,m: RefCounted) -> void:
 	c.draw_polyline(shore_right,SAND,3)
 	c.draw_polyline(edge_left,Color("#f2d77b"),1)
 	c.draw_polyline(edge_right,Color("#f2d77b"),1)
+	# Stable shoreline stones/grass clusters, strictly inside land.
+	for k in range(material_first,material_first+50):
+		var z: float=k*12.0+float(posmod(k*17,5))
+		var y: float=64.0+m.screen_y(z)
+		if y<70.0 or y>634.0 or absf(z-m.geometry.bridge_z)<36.0:
+			continue
+		var lane: Vector2=m.corridor(z)
+		for side: int in [-1,1]:
+			var edge: float=lane.x+side*lane.y/2.0
+			var x: float=edge+side*(8.0+float(posmod(k*13+side*7,5)))
+			var fits: bool=x>=4.0 and x<=356.0
+			for dz: float in [-4.0,0.0,4.0]:
+				var sample: Vector2=m.corridor(z+dz)
+				fits=fits and (x+4.0<=sample.x-sample.y/2.0 if side<0 else x-4.0>=sample.x+sample.y/2.0)
+			if fits:
+				sprite(c,"rock" if posmod(k+side,4)==0 else "grass",Vector2(x,y),Vector2(7,7))
 	if il.size()>=2:
 		var perimeter:=il.duplicate()
 		var reversed:=ir.duplicate()
@@ -114,9 +133,9 @@ func _land(c: CanvasItem,m: RefCounted) -> void:
 		c.draw_polyline(il,SAND,2)
 		c.draw_polyline(ir,SAND,2)
 	# Sparse, stable world-space decoration; never on a road or in a water lane.
-	var first:=floori((m.distance+River.Y-River.H)/58.0)
-	for index in range(first,first+12):
-		var z: float=index*58.0+float(posmod(index*29+m.sector*13,23))
+	var first:=floori((m.distance+River.Y-River.H)/32.0)
+	for index in range(first,first+20):
+		var z: float=index*32.0+float(posmod(index*29+m.sector*13,23))
 		if absf(z-m.geometry.bridge_z)<32.0:
 			continue
 		var sy: float=64+m.screen_y(z)
@@ -126,10 +145,11 @@ func _land(c: CanvasItem,m: RefCounted) -> void:
 		var island: Vector2=m.geometry.island_at(z)
 		for side: int in [-1,1]:
 			var bank: float=lane.x-lane.y/2.0 if side<0 else River.W-lane.x-lane.y/2.0
-			var px: float=bank/2.0 if side<0 else River.W-bank/2.0
-			var large: bool=posmod(index*7+side*3+m.sector,4)==0
+			var inset: float=minf(bank/2.0,12.0+float(posmod(index*11+side*5,9)))
+			var px: float=bank-inset if side<0 else River.W-bank+inset
+			var large: bool=posmod(index*7+side*3+m.sector,4)<2
 			var name: String="tree" if large else ("rock" if posmod(index+side,5)==0 else "grass")
-			var extent:=Vector2(12,19) if name=="tree" else Vector2(8,8)
+			var extent:=Vector2(15,20) if name=="tree" else Vector2(10,9)
 			if bank<extent.x+4.0:
 				continue
 			var fits: bool=true
@@ -185,11 +205,50 @@ func _road(c: CanvasItem,m: RefCounted,world: Rect2,is_span: bool) -> void:
 				if bolt.has_area():
 					c.draw_rect(bolt,Color("#d4dfd4"))
 
+func _abutment(c: CanvasItem,m: RefCounted,road: Rect2,side: int) -> void:
+	# Foundation is terrestrial and independent of bridge damage.
+	var z: float=road.position.y-5.0
+	var edge: float=road.end.x if side<0 else road.position.x
+	var x: float=edge+side*22.0
+	var fits: bool=x>=12.0 and x<=348.0
+	for dz: float in [-7.0,0.0,7.0]:
+		var lane: Vector2=m.corridor(z+dz)
+		fits=fits and (x+11.0<=lane.x-lane.y/2.0 if side<0 else x-11.0>=lane.x+lane.y/2.0)
+	if not fits:
+		return
+	var y: float=64.0+m.screen_y(z)
+	var base:=Rect2(x-10.0,y-7.0,20,14).intersection(FIELD)
+	if not base.has_area():
+		return
+	c.draw_rect(base,Color("#634329"))
+	for part: Rect2 in [Rect2(x-8.0,y-6.0,16,10),Rect2(x-10.0,y+4.0,20,2),Rect2(x-8.0,y-6.0,16,2)]:
+		var clipped:=part.intersection(FIELD)
+		if clipped.has_area():
+			c.draw_rect(clipped,Color("#db9b4e") if part.size.y>2.0 else Color("#ffe19a"))
+
+func _fuel_ripples(c: CanvasItem,m: RefCounted) -> void:
+	# Under terrain and roads, so the decoration never hides collision edges.
+	for o: Dictionary in m.objects:
+		if o.kind!="fuel" or m.consumed.has(o.id):
+			continue
+		var world: Vector2=m.enemy_pos(o,m.distance)
+		var p:=Vector2(world.x,64.0+m.screen_y(world.y))
+		if p.y<100.0 or p.y>604.0:
+			continue
+		for side: int in [-1,1]:
+			for ring: int in [0,1]:
+				var x: float=p.x+side*(20.0+ring*4.0)
+				var points:=PackedVector2Array([Vector2(x-side*4.0,p.y-20),Vector2(x,p.y-10),Vector2(x,p.y+10),Vector2(x-side*4.0,p.y+20)])
+				c.draw_polyline(points,Color(0.20,0.70,0.93,0.47 if ring==0 else 0.26),1)
+
 func draw(c: CanvasItem,m: RefCounted,reduced: bool,fx: Array[Dictionary],portuguese: bool,refueling: bool) -> void:
 	# Tile is anchored to world distance, not elapsed real time; pause is static.
-	c.draw_texture_rect_region(Water,FIELD,Rect2(0,fposmod(-m.distance,64.0),360,576),Color.WHITE,false,false)
+	c.draw_texture_rect_region(Water,FIELD,Rect2(0,fposmod(-m.distance,WATER_TILE),360,576),Color.WHITE,false,false)
+	if not reduced:
+		_fuel_ripples(c,m)
 	_land(c,m)
 	for road: Rect2 in m.geometry.land_roads():
+		_abutment(c,m,road,-1 if road.position.x<180.0 else 1)
 		_road(c,m,road,false)
 	if not m.bridge_destroyed:
 		_road(c,m,m.geometry.bridge_span(),true)
@@ -218,11 +277,12 @@ func draw(c: CanvasItem,m: RefCounted,reduced: bool,fx: Array[Dictionary],portug
 		sprite(c,"shot",Vector2(shot.pos)+Vector2(0,64),Vector2(4,10))
 	var plane:=Vector2(m.x,River.Y+64)
 	var bank: String="plane" if reduced or absf(m.vx)<30.0 else ("plane_left" if m.vx<0.0 else "plane_right")
-	# Compact 24x30 silhouette: wing tips are decorative; fuselage tracks R3 radius.
+	# Compact decorative 32x32 silhouette; collision model unchanged.
 	if not reduced:
-		var flame: float=8.0+floorf(fposmod(m.elapsed*24.0,3.0))*2.0
-		sprite(c,"thrust",plane+Vector2(0,18),Vector2(6,flame))
-	sprite(c,bank,plane,Vector2(24,30))
+		var flame: float=12.0+floorf(fposmod(m.elapsed*24.0,3.0))*2.0
+		for side: int in [-1,1]:
+			sprite(c,"thrust",plane+Vector2(side*3.0,17),Vector2(4,flame))
+	sprite(c,bank,plane,AIRCRAFT_EXTENT)
 	if m.immune>0.0:
 		c.draw_arc(plane,18,0,TAU,24,Color("#a9d9d3"),1)
 	for event: Dictionary in fx:
@@ -255,6 +315,8 @@ func _hud(c: CanvasItem,m: RefCounted,_pt: bool,refueling: bool) -> void:
 	var amount: float=clampf(float(m.energy)/100.0,0.0,1.0)
 	var color:=Color("#de604c") if m.energy<=25.0 else (Color("#9fdab1") if refueling else GOLD)
 	c.draw_rect(Rect2(196,29,86.0*amount,14),color)
-	for mark in [0.25,0.5,0.75]:
+	if amount>0.0:
+		c.draw_rect(Rect2(196,29,86.0*amount,2),Color(1.0,1.0,1.0,0.4))
+	for mark in [0.125,0.25,0.375,0.5,0.625,0.75,0.875]:
 		c.draw_line(Vector2(196+86*mark,29),Vector2(196+86*mark,43),INK,1)
 	c.draw_line(Vector2(0,63),Vector2(360,63),Color("#bbac77"),1)
