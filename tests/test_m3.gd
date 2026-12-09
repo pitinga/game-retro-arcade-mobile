@@ -500,6 +500,18 @@ func test_river_premium() -> void:
 		var frame: Rect2=Premium.FRAMES[name]
 		check(Rect2(Vector2.ZERO,atlas.get_size()).encloses(Rect2(frame.position*2.0,frame.size*2.0)),"R4 atlas bounds "+name)
 	check(Premium.FRAMES.fuel.size*2==River.FUEL_HALF*2,"R4 FUEL art bounds match collision")
+	check(Premium.BridgeDeck.get_size()==Premium.BRIDGE_MODULE*2,"RV03 bridge module native dimensions")
+	var deck: Image=Premium.BridgeDeck.get_image()
+	check(deck!=null and not deck.is_empty(),"RV03 readable bridge module")
+	if deck!=null and not deck.is_empty():
+		var opaque: bool=true
+		var colors: Dictionary={}
+		for py in range(deck.get_height()):
+			for px in range(deck.get_width()):
+				var pixel: Color=deck.get_pixel(px,py)
+				opaque=opaque and pixel.a>0.99
+				colors[pixel.to_rgba32()]=true
+		check(opaque and colors.size()>=7,"RV03 opaque steel module material")
 	check(Premium.Water.get_size()==Vector2(512,512),"RV02 large seamless water tile dimensions")
 	check(Premium.WATER_TILE==512.0,"RV02 water scroll period matches texture")
 	# Material must remain opaque and have a visible, bounded blue value ramp.
@@ -523,6 +535,43 @@ func test_river_premium() -> void:
 	check(pixels!=null and not pixels.is_empty(),"RV02 readable atlas source")
 	if pixels!=null and not pixels.is_empty():
 		check(pixels.get_pixel(34,0).a<0.01 and pixels.get_pixel(122,55).a<0.01,"RV02 transparent atlas gutters")
+		# RV03 bank frames change wing silhouette without moving the fuselage pivot.
+		var left_wing_delta: int=0
+		var right_wing_delta: int=0
+		for py in range(14,24):
+			for px in range(0,12):
+				if absf(pixels.get_pixel(px,py).a-pixels.get_pixel(36+px,py).a)>0.5:
+					left_wing_delta+=1
+			for px in range(20,32):
+				if absf(pixels.get_pixel(px,py).a-pixels.get_pixel(72+px,py).a)>0.5:
+					right_wing_delta+=1
+		check(left_wing_delta>0 and right_wing_delta>0,"RV03 bank silhouettes differ from neutral")
+		for origin: int in [0,36,72]:
+			check(pixels.get_pixel(origin+16,16).a>0.9,"RV03 aircraft fixed center pivot")
+			check(pixels.get_pixel(origin+32,16).a<0.01,"RV03 aircraft transparent right gutter")
+		# Each enemy retains its own atlas cell, opaque center and clear horizontal gutters.
+		for name: String in ["boat","heli0","heli1","heli2","jet","jet_left"]:
+			var cell: Rect2=Premium.FRAMES[name]
+			var center: Vector2i=Vector2i(cell.get_center()*2.0)
+			check(pixels.get_pixel(center.x,center.y).a>0.9,"RV03 enemy fixed center "+name)
+			var edge_x: int=int(cell.end.x*2.0)
+			check(pixels.get_pixel(edge_x,center.y).a<0.01,"RV03 enemy transparent right gutter "+name)
+		var rotor_changes: Array[int]=[0,0,0]
+		for py in range(20):
+			for px in range(32):
+				var rotor0: Color=pixels.get_pixel(136+px,py)
+				var rotor1: Color=pixels.get_pixel(172+px,py)
+				var rotor2: Color=pixels.get_pixel(208+px,py)
+				if rotor0!=rotor1: rotor_changes[0]+=1
+				if rotor1!=rotor2: rotor_changes[1]+=1
+				if rotor2!=rotor0: rotor_changes[2]+=1
+		check(rotor_changes[0]>8 and rotor_changes[1]>8 and rotor_changes[2]>8,"RV03 three distinct rotor frames")
+		var direction_changes: int=0
+		for py in range(40,60):
+			for px in range(36):
+				if pixels.get_pixel(px,py)!=pixels.get_pixel(40+px,py):
+					direction_changes+=1
+		check(direction_changes>8,"RV03 distinct jet orientations")
 		var red_count: int=0
 		for py in range(40,116):
 			for px in range(84,120):
@@ -530,6 +579,14 @@ func test_river_premium() -> void:
 				if pixel.a>0.9 and pixel.r>0.6 and pixel.r>pixel.g*1.6 and pixel.r>pixel.b*1.6:
 					red_count+=1
 		check(red_count>150,"RV02 red FUEL panel source")
+		var label_count: int=0
+		for py in range(52,104):
+			for px in range(95,109):
+				var label_pixel: Color=pixels.get_pixel(px,py)
+				if label_pixel.a>0.9 and label_pixel.r>0.9 and label_pixel.g>0.9 and label_pixel.b>0.8:
+					label_count+=1
+		check(label_count>100,"RV03 high contrast FUEL label")
+		check(pixels.get_pixel(102,78).a>0.99 and pixels.get_pixel(120,78).a<0.01,"RV03 fuel center and gutter")
 
 	for kind: String in ["shot","impact","bridge","death","fuel","low","engine","music","checkpoint"]:
 		var sound:=Presentation._stream(kind)

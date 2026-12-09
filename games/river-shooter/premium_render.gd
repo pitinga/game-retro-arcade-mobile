@@ -2,6 +2,8 @@ extends RefCounted
 ## Original modular pixel atlas; all world positions come from the R3 model.
 const Atlas=preload("res://assets/river-shooter/atlas.svg")
 const Water=preload("res://assets/river-shooter/water.svg")
+const BridgeDeck=preload("res://assets/river-shooter/bridge-deck.svg")
+const BRIDGE_MODULE:=Vector2(12,24)
 const River=preload("res://games/river-shooter/model.gd")
 const FIELD:=Rect2(0,64,360,576)
 const FRAMES: Dictionary={
@@ -212,44 +214,27 @@ func _road(c: CanvasItem,m: RefCounted,world: Rect2,is_span: bool) -> void:
 	var r:=full.intersection(FIELD)
 	if not r.has_area():
 		return
-	c.draw_rect(r,Color("#83939b") if is_span else Color("#626a6f"))
-	for dy: float in [0.0,20.0]:
-		var edge:=Rect2(full.position+Vector2(0,dy),Vector2(full.size.x,4)).intersection(FIELD)
-		if edge.has_area():
-			c.draw_rect(edge,Color("#c7d1d3") if is_span else Color("#9ca6a4"))
-	# Lane stripe uses one global phase; land remains identical after destruction.
+	if is_span:
+		# Repeat original steel modules relative to the span origin, not screen phase.
+		# Clip source and destination together; never paint beyond the actual bridge.
+		for i in range(ceili(full.size.x/BRIDGE_MODULE.x)):
+			var cell:=Rect2(full.position+Vector2(i*BRIDGE_MODULE.x,0),Vector2(BRIDGE_MODULE.x,full.size.y))
+			var visible:=cell.intersection(r)
+			if visible.has_area():
+				var ratio:=BridgeDeck.get_size()/cell.size
+				var src:=Rect2((visible.position-cell.position)*ratio,visible.size*ratio)
+				c.draw_texture_rect_region(BridgeDeck,visible,src)
+	else:
+		c.draw_rect(r,Color("#626a6f"))
+		for dy: float in [0.0,20.0]:
+			var edge:=Rect2(full.position+Vector2(0,dy),Vector2(full.size.x,4)).intersection(FIELD)
+			if edge.has_area():
+				c.draw_rect(edge,Color("#9ca6a4"))
+	# Lane stripe uses the same global phase on land and steel.
 	for px in range(floori(full.position.x/18.0)*18,ceili(full.end.x),18):
 		var mark:=Rect2(float(px)+3.0,full.position.y+11.0,8.0,2.0).intersection(r)
 		if mark.has_area():
 			c.draw_rect(mark,Color("#f4ca54"))
-	if is_span:
-		# Highlight and shadow define the steel deck thickness within the span.
-		for dy: float in [2.0,19.0]:
-			var bevel:=Rect2(full.position+Vector2(0,dy),Vector2(full.size.x,2.0)).intersection(r)
-			if bevel.has_area():
-				c.draw_rect(bevel,Color("#e1e6df") if dy<10.0 else Color("#364b55"))
-		# Steel deck material and diagonal truss bays, clipped to the existing span.
-		for px in range(ceili(full.position.x)+3,floori(full.end.x)-10,12):
-			var bay:=Rect2(float(px),full.position.y+7,10,2).intersection(r)
-			if bay.has_area():
-				c.draw_rect(bay,Color("#a6b9bd"))
-			var lower:=Rect2(float(px)+4,full.position.y+15,6,2).intersection(r)
-			if lower.has_area():
-				c.draw_rect(lower,Color("#50636d"))
-		# Distinct steel deck and transverse joints; no change to land road pixels.
-		for dy: float in [4.0,18.0]:
-			var rail:=Rect2(full.position+Vector2(0,dy),Vector2(full.size.x,2)).intersection(r)
-			if rail.has_area():
-				c.draw_rect(rail,Color("#afbdc0"))
-		for px in range(ceili(full.position.x)+12,floori(full.end.x),24):
-			var joint:=Rect2(Vector2(px,full.position.y+6),Vector2(1,12)).intersection(r)
-			if joint.has_area():
-				c.draw_rect(joint,Color("#40545b"))
-		for px in range(ceili(full.position.x)+5, floori(full.end.x),12):
-			for dy: float in [1.0,21.0]:
-				var bolt:=Rect2(float(px),full.position.y+dy,2,2).intersection(r)
-				if bolt.has_area():
-					c.draw_rect(bolt,Color("#f2f2db"))
 
 func _abutment(c: CanvasItem,m: RefCounted,road: Rect2,side: int) -> void:
 	# Foundation is terrestrial and independent of bridge damage.
