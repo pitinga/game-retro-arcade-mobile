@@ -537,6 +537,29 @@ func test_river_premium() -> void:
 		for origin: int in [0,36,72]:
 			check(pixels.get_pixel(origin+16,16).a>0.9,"RV03 aircraft fixed center pivot")
 			check(pixels.get_pixel(origin+32,16).a<0.01,"RV03 aircraft transparent right gutter")
+		# Each enemy retains its own atlas cell, opaque center and clear horizontal gutters.
+		for name: String in ["boat","heli0","heli1","heli2","jet","jet_left"]:
+			var cell: Rect2=Premium.FRAMES[name]
+			var center: Vector2i=Vector2i(cell.get_center()*2.0)
+			check(pixels.get_pixel(center.x,center.y).a>0.9,"RV03 enemy fixed center "+name)
+			var edge_x: int=int(cell.end.x*2.0)
+			check(pixels.get_pixel(edge_x,center.y).a<0.01,"RV03 enemy transparent right gutter "+name)
+		var rotor_changes: Array[int]=[0,0,0]
+		for py in range(20):
+			for px in range(32):
+				var rotor0: Color=pixels.get_pixel(136+px,py)
+				var rotor1: Color=pixels.get_pixel(172+px,py)
+				var rotor2: Color=pixels.get_pixel(208+px,py)
+				if rotor0!=rotor1: rotor_changes[0]+=1
+				if rotor1!=rotor2: rotor_changes[1]+=1
+				if rotor2!=rotor0: rotor_changes[2]+=1
+		check(rotor_changes[0]>8 and rotor_changes[1]>8 and rotor_changes[2]>8,"RV03 three distinct rotor frames")
+		var direction_changes: int=0
+		for py in range(40,60):
+			for px in range(36):
+				if pixels.get_pixel(px,py)!=pixels.get_pixel(40+px,py):
+					direction_changes+=1
+		check(direction_changes>8,"RV03 distinct jet orientations")
 		var red_count: int=0
 		for py in range(40,116):
 			for px in range(84,120):
