@@ -9,6 +9,7 @@ const FRAMES: Dictionary={
 	"boat":Rect2(54,0,11,18),"heli0":Rect2(68,0,16,10),"heli1":Rect2(86,0,16,10),"heli2":Rect2(104,0,16,10),
 	"jet":Rect2(0,20,18,10),"jet_left":Rect2(20,20,18,10),"fuel":Rect2(42,20,18,38),
 	"tree":Rect2(64,20,8,13),"rock":Rect2(76,20,8,8),"grass":Rect2(88,20,6,6),
+	"tree_alt":Rect2(96,20,12,13),"rock_alt":Rect2(110,20,12,8),"bank_patch":Rect2(96,36,24,18),
 	"blast0":Rect2(0,64,16,16),"blast1":Rect2(18,64,16,16),"blast2":Rect2(36,64,16,16),
 	"shot":Rect2(54,64,4,5),"thrust":Rect2(60,64,4,8)}
 const DIGITS: Array[String]=["111101101101111","010110010010111","111001111100111","111001111001111","101101111001001","111100111001111","111100111101111","111001010010010","111101111101111","111101111001111"]
@@ -84,7 +85,27 @@ func _land(c: CanvasItem,m: RefCounted) -> void:
 		outer.reverse()
 		var ribbon:=bank_edge.duplicate()
 		ribbon.append_array(outer)
-		c.draw_colored_polygon(ribbon,Color("#608b38"))
+		c.draw_colored_polygon(ribbon,Color("#78a43d"))
+	# Sparse authored material patches fill only wider terrestrial areas.
+	var patch_first:=floori((m.distance+River.Y-River.H)/28.0)
+	for k in range(patch_first,patch_first+23):
+		var z: float=k*28.0+float(posmod(k*19,13))
+		var y: float=64.0+m.screen_y(z)
+		if y<76.0 or y>628.0 or absf(z-m.geometry.bridge_z)<36.0:
+			continue
+		var lane: Vector2=m.corridor(z)
+		for side: int in [-1,1]:
+			var edge: float=lane.x+side*lane.y/2.0
+			var width: float=edge if side<0 else 360.0-edge
+			if width<42.0:
+				continue
+			var x: float=edge+side*(22.0+float(posmod(k*31+side*7,maxi(1,floori(width)-35))))
+			var fits: bool=x>=14.0 and x<=346.0
+			for dz: float in [-10.0,-5.0,0.0,5.0,10.0]:
+				var sample: Vector2=m.corridor(z+dz)
+				fits=fits and (x+14.0<=sample.x-sample.y/2.0 if side<0 else x-14.0>=sample.x+sample.y/2.0)
+			if fits:
+				sprite(c,"bank_patch",Vector2(x,y),Vector2(24,18))
 	# Stable world-space material clusters: move with the terrain, not the screen grid.
 	var material_first:=floori((m.distance+River.Y-River.H)/12.0)
 	for k in range(material_first,material_first+50):
@@ -164,8 +185,8 @@ func _land(c: CanvasItem,m: RefCounted) -> void:
 			var inset: float=minf(bank/2.0,12.0+float(posmod(index*11+side*5,9)))
 			var px: float=bank-inset if side<0 else River.W-bank+inset
 			var large: bool=posmod(index*7+side*3+m.sector,4)<2
-			var name: String="tree" if large else ("rock" if posmod(index+side,5)==0 else "grass")
-			var extent:=Vector2(15,20) if name=="tree" else Vector2(10,9)
+			var name: String=("tree_alt" if posmod(index+side,3)==0 else "tree") if large else ("rock_alt" if posmod(index+side,5)==0 else "grass")
+			var extent:=Vector2(18,20) if name=="tree_alt" else (Vector2(15,20) if name=="tree" else Vector2(10,9))
 			if bank<extent.x+4.0:
 				continue
 			var fits: bool=true
@@ -246,6 +267,15 @@ func _abutment(c: CanvasItem,m: RefCounted,road: Rect2,side: int) -> void:
 		var clipped:=part.intersection(FIELD)
 		if clipped.has_area():
 			c.draw_rect(clipped,Color("#db9b4e") if part.size.y>2.0 else Color("#ffe19a"))
+
+	# Tiered footing details stay within the same terrestrial foundation.
+	for part: Rect2 in [Rect2(x+5.0,y-4.0,3,8),Rect2(x-8.0,y+1.0,16,2),Rect2(x-10.0,y+6.0,20,1)]:
+		var clipped:=part.intersection(base)
+		if clipped.has_area():
+			c.draw_rect(clipped,Color("#a26b36"))
+	var lip:=Rect2(x-10.0,y-1.0,20,2).intersection(base)
+	if lip.has_area():
+		c.draw_rect(lip,Color("#efbb6c"))
 
 func _fuel_ripples(c: CanvasItem,m: RefCounted) -> void:
 	# Under terrain and roads, so the decoration never hides collision edges.
