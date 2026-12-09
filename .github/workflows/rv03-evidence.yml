@@ -3,7 +3,6 @@ on:
   push:
     branches: [feature/g01-rv03-river-raid-assets]
     paths:
-      - '.github/workflows/rv03-evidence.yml'
       - 'games/river-shooter/**'
       - 'assets/river-shooter/**'
       - 'app/game_view.gd'
@@ -52,30 +51,21 @@ jobs:
               h = (p/name).read_bytes()[:24]
               assert h[:8] == bytes.fromhex('89504e470d0a1a0a') and struct.unpack('>II',h[16:24]) == size, name
           PY
-      - name: Persist screenshots only on the separate review branch
+      - name: Persist verified screenshots on this feature only
         shell: bash
         run: |
           set -euo pipefail
           source_ref=refs/heads/feature/g01-rv03-river-raid-assets
-          evidence_ref=refs/heads/review/g01-rv03
+          test "$GITHUB_REF" = "$source_ref"
           test "$(git ls-remote origin "$source_ref" | cut -f1)" = "$GITHUB_SHA"
-          # Evidence history is independent of the code PR; never force-push.
-          previous="$(git ls-remote origin "$evidence_ref" | cut -f1)"
-          parent="$GITHUB_SHA"
-          if [[ -n "$previous" ]]; then
-            git fetch --no-tags origin "$evidence_ref"
-            parent="$(git rev-parse FETCH_HEAD)"
-          fi
-          work="$(mktemp -d)"
-          git worktree add --detach "$work" "$parent"
-          target="$work/docs/screenshots/review/rv03"
-          for path in "$work/docs" "$work/docs/screenshots" "$work/docs/screenshots/review" "$target"; do test ! -L "$path"; done
+          target=docs/screenshots/review/rv03
+          for path in docs docs/screenshots docs/screenshots/review "$target"; do test ! -L "$path"; done
           mkdir -p "$target"
           cp -- build/rv03-review/*.png "$target/"
           printf '# RV03 actual capture evidence\n\n- Source commit: %s\n- Run: %s/actions/runs/%s\n- Godot 4.7.2, Xvfb; not Android QA.\n- Ten deterministic aircraft/enemy presentation fixtures at 360x640 and 1080x1920. Injected objects, not live routes. No visual acceptance implied.\n' "$GITHUB_SHA" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > "$target/README.md"
           (cd "$target" && sha256sum -- *.png > SHA256SUMS)
-          git -C "$work" add -- docs/screenshots/review/rv03
-          if git -C "$work" diff --cached --quiet; then exit 0; fi
-          git -C "$work" -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com -c core.hooksPath=/dev/null commit -m 'docs: persist RV03 real density screenshots [skip ci]'
+          git add -- "$target"
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com -c core.hooksPath=/dev/null commit -m 'docs: persist RV03 real density screenshots [skip ci]'
           test "$(git ls-remote origin "$source_ref" | cut -f1)" = "$GITHUB_SHA"
-          git -C "$work" push origin "HEAD:$evidence_ref"
+          git push origin "HEAD:$source_ref"

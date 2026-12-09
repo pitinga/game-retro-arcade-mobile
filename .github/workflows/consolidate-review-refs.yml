@@ -1,0 +1,84 @@
+name: Consolidated review ref migration
+on:
+  push:
+    branches: [feature/g01-rv03-river-raid-assets]
+    paths: ['.github/workflows/consolidate-review-refs.yml']
+permissions:
+  contents: write
+  pull-requests: read
+concurrency:
+  group: consolidated-review-ref-migration
+  cancel-in-progress: false
+jobs:
+  prune:
+    if: github.repository == 'pitinga/game-retro-arcade-mobile' && github.ref == 'refs/heads/feature/g01-rv03-river-raid-assets'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+      - name: Verify exact consolidated evidence before pruning two legacy refs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os, subprocess, urllib.parse
+          from pathlib import Path
+          def git(*args):
+              return subprocess.check_output(["git",*args])
+          def api(path):
+              return json.loads(subprocess.check_output(["gh","api",path]))
+          repo=os.environ["GITHUB_REPOSITORY"]
+          assert repo=="pitinga/game-retro-arcade-mobile"
+          feature="refs/heads/feature/g01-rv03-river-raid-assets"
+          assert os.environ["GITHUB_REF"]==feature
+          assert git("ls-remote","origin",feature).decode().split()[0]==os.environ["GITHUB_SHA"]
+          git("fetch","--no-tags","origin","refs/heads/main")
+          main=git("rev-parse","FETCH_HEAD").decode().strip()
+          targets=[
+              ("review/g01-rv02","019b2a5cacac0d799563e2aa08fb0fba0816b369","rv02",main,"docs/visual-targets/G01/RV02",12),
+              ("review/g01-rv03","b52d320a049ca840e72bacb09ccccc51dc19745a","rv03",os.environ["GITHUB_SHA"],"docs/screenshots/review/rv03",20),
+          ]
+          def blobs(commit,path):
+              lines=git("ls-tree","-r",commit,"--",path).decode().splitlines()
+              return {name.rsplit("/",1)[-1]:meta.split()[2] for meta,name in (line.split("\t",1) for line in lines)}
+          def digest(commit,path):
+              return hashlib.sha256(git("show",commit+":"+path)).hexdigest()
+          def active(name):
+              prs=json.loads(subprocess.check_output(["gh","api","--paginate","--slurp",f"repos/{repo}/pulls?state=open&per_page=100"]))
+              return any(p["base"]["ref"]==name or ((p["head"].get("repo") or {}).get("full_name")==repo and p["head"]["ref"]==name) for page in prs for p in page)
+          validated=[]
+          for name,sha,stage,dest,dest_path,count in targets:
+              ref="refs/heads/"+name
+              remote=git("ls-remote","origin",ref).decode().split()
+              if not remote:
+                  print("ALREADY ABSENT",name)
+                  continue
+              assert remote[0]==sha, name
+              branch=api(f"repos/{repo}/branches/"+urllib.parse.quote(name,safe=""))
+              assert not branch["protected"] and branch["commit"]["sha"]==sha and not active(name),name
+              git("fetch","--no-tags","origin",ref)
+              assert git("rev-parse","FETCH_HEAD").decode().strip()==sha
+              source_path="docs/screenshots/review/"+stage
+              source=blobs(sha,source_path)
+              target=blobs(dest,dest_path)
+              pngs={n:s for n,s in source.items() if n.endswith(".png")}
+              assert len(pngs)==count and all(target.get(n)==s for n,s in pngs.items()),name
+              manifest=dict((line.split()[1],line.split()[0]) for line in git("show",dest+":"+dest_path+"/SHA256SUMS").decode().splitlines() if line.strip())
+              assert set(manifest)==set(pngs),name
+              assert all(digest(dest,dest_path+"/"+n)==manifest[n] for n in pngs),name
+              if stage=="rv03":
+                  assert all(target.get(n)==s for n,s in source.items()),name
+              validated.append((name,ref,sha))
+              print("VERIFIED",name,count,"PNG hashes")
+          for name,ref,sha in validated:
+              branch=api(f"repos/{repo}/branches/"+urllib.parse.quote(name,safe=""))
+              assert not branch["protected"] and branch["commit"]["sha"]==sha and not active(name)
+              assert git("ls-remote","origin",feature).decode().split()[0]==os.environ["GITHUB_SHA"]
+              git("push","--force-with-lease="+ref+":"+sha,"origin",":"+ref)
+              assert not git("ls-remote","origin",ref).strip()
+              print("DELETED",name)
+          PY
