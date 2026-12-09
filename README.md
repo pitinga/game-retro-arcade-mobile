@@ -2,7 +2,7 @@
 
 Coletânea mobile de 10 arcades originais inspirados em mecânicas clássicas. FREE: três jogos completos com publicidade somente entre partidas. PRO: compra única, dez jogos e nenhuma publicidade.
 
-**Status:** baseline M0–M6 integrada; RIVER RΛID piloto exclusivo. R0 documentado, R1 aprovado; R2 integrado após CI aprovada; R3 integrado após CI aprovada; R4 Premium Remaster integrado; R5 interface integrada; R6 em homologação — reformulação visual profunda planejada, RV01 concluído; meta consolidada aprovada; RV02 arquivamento verificado na PR #23, integração à main e implementação pendentes. Catálogo/apresentação e FUEL indestrutível são P0.
+**Status:** baseline M0–M6 integrada; RIVER RΛID piloto exclusivo. R0 documentado, R1 aprovado; R2 integrado após CI aprovada; R3 integrado após CI aprovada; R4 Premium Remaster integrado; R5 interface integrada; R6 em homologação — reformulação visual profunda planejada, RV01 concluído; meta consolidada aprovada; RV02 arquivamento integrado na PR #23; catálogo RV06-A aprovado e FUEL indestrutível implementado; RV02 em desenvolvimento na PR #25, CI do candidato refinado aprovado, fidelidade visual e Android físico pendentes.
 
 | Documento | Conteúdo |
 |---|---|
