@@ -33,6 +33,23 @@ func snap(view: Control, name: String, density: int) -> Image:
 	return image
 
 
+func bridge_pair(intact: Image, opened: Image, model: RefCounted, density: int) -> bool:
+	var span: Rect2=model.geometry.bridge_span()
+	var region:=Rect2(Vector2(span.position.x,64.0+model.screen_y(span.end.y))*density,span.size*density)
+	var margin: int=2*density
+	var outside: int=0
+	var inside: int=0
+	for y in range(intact.get_height()):
+		for x in range(intact.get_width()):
+			if intact.get_pixel(x,y)==opened.get_pixel(x,y):
+				continue
+			if x<floori(region.position.x)-margin or x>=ceili(region.end.x)+margin or y<floori(region.position.y)-margin or y>=ceili(region.end.y)+margin:
+				outside+=1
+			elif x>ceili(region.position.x)+margin and x<floori(region.end.x)-margin:
+				inside+=1
+	print("RV03 density ",density," bridge outside=",outside," inside=",inside)
+	return outside==0 and inside>0
+
 func run() -> void:
 	if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))!=OK:
 		quit(1)
@@ -81,8 +98,42 @@ func run() -> void:
 			if await snap(view,variant+suffix,density)==null:
 				quit(1)
 				return
+		# Real generated FUEL and bridge geometry; no fabricated model footprint.
+		m.create(view.host.session.rng,"normal")
+		m.immune=0.0
+		m.vx=0.0
+		m.elapsed=0.0
+		var station: Dictionary=m.objects[0]
+		if station.kind!="fuel":
+			push_error("RV03 expected initial FUEL")
+			quit(1)
+			return
+		m.distance=float(station.z)-100.0
+		m.x=float(station.x)
+		m.energy=45.0
+		view.river_presentation.fuel_flash=0.0
+		if await snap(view,"fuel-approach"+suffix,density)==null:
+			quit(1)
+			return
+		m.distance=float(station.z)-10.0
+		view.river_presentation.fuel_flash=0.2
+		if await snap(view,"fuel-refill"+suffix,density)==null:
+			quit(1)
+			return
+		view.river_presentation.fuel_flash=0.0
+		m.distance=m.geometry.bridge_z-190.0
+		m.x=m.geometry.bridge_center
+		m.bridge_destroyed=false
+		m.bridge_effect=0.0
+		var intact: Image=await snap(view,"bridge-intact"+suffix,density)
+		m.bridge_destroyed=true
+		var opened: Image=await snap(view,"bridge-open"+suffix,density)
+		if intact==null or opened==null or not bridge_pair(intact,opened,m,density):
+			push_error("RV03 bridge pair regression")
+			quit(1)
+			return
 		root.remove_child(view)
 		view.queue_free()
 		await process_frame
-	print("RV03 density fixtures: 20/20")
+	print("RV03 density fixtures: 28/28")
 	quit(0)

@@ -500,6 +500,18 @@ func test_river_premium() -> void:
 		var frame: Rect2=Premium.FRAMES[name]
 		check(Rect2(Vector2.ZERO,atlas.get_size()).encloses(Rect2(frame.position*2.0,frame.size*2.0)),"R4 atlas bounds "+name)
 	check(Premium.FRAMES.fuel.size*2==River.FUEL_HALF*2,"R4 FUEL art bounds match collision")
+	check(Premium.BridgeDeck.get_size()==Premium.BRIDGE_MODULE*2,"RV03 bridge module native dimensions")
+	var deck: Image=Premium.BridgeDeck.get_image()
+	check(deck!=null and not deck.is_empty(),"RV03 readable bridge module")
+	if deck!=null and not deck.is_empty():
+		var opaque: bool=true
+		var colors: Dictionary={}
+		for py in range(deck.get_height()):
+			for px in range(deck.get_width()):
+				var pixel: Color=deck.get_pixel(px,py)
+				opaque=opaque and pixel.a>0.99
+				colors[pixel.to_rgba32()]=true
+		check(opaque and colors.size()>=7,"RV03 opaque steel module material")
 	check(Premium.Water.get_size()==Vector2(512,512),"RV02 large seamless water tile dimensions")
 	check(Premium.WATER_TILE==512.0,"RV02 water scroll period matches texture")
 	# Material must remain opaque and have a visible, bounded blue value ramp.
@@ -567,6 +579,14 @@ func test_river_premium() -> void:
 				if pixel.a>0.9 and pixel.r>0.6 and pixel.r>pixel.g*1.6 and pixel.r>pixel.b*1.6:
 					red_count+=1
 		check(red_count>150,"RV02 red FUEL panel source")
+		var label_count: int=0
+		for py in range(52,104):
+			for px in range(95,109):
+				var label_pixel: Color=pixels.get_pixel(px,py)
+				if label_pixel.a>0.9 and label_pixel.r>0.9 and label_pixel.g>0.9 and label_pixel.b>0.8:
+					label_count+=1
+		check(label_count>100,"RV03 high contrast FUEL label")
+		check(pixels.get_pixel(102,78).a>0.99 and pixels.get_pixel(120,78).a<0.01,"RV03 fuel center and gutter")
 
 	for kind: String in ["shot","impact","bridge","death","fuel","low","engine","music","checkpoint"]:
 		var sound:=Presentation._stream(kind)

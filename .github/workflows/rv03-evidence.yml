@@ -30,7 +30,7 @@ jobs:
           use-dotnet: false
       - name: Verify engine
         run: bash .github/scripts/verify-godot.sh
-      - name: Render ten RV03 fixtures at two densities
+      - name: Render fourteen RV03 fixtures at two densities
         shell: bash
         run: |
           set -euo pipefail
@@ -39,13 +39,13 @@ jobs:
           timeout 90s godot --headless --path . --editor --import --quit 2>&1 | tee /tmp/rv03-import.log
           if grep -E 'SCRIPT ERROR|Parse Error|Compilation failed' /tmp/rv03-import.log; then exit 1; fi
           timeout 120s xvfb-run -a -s '-screen 0 1600x2200x24' godot --path . --script res://tests/capture_rv03.gd 2>&1 | tee /tmp/rv03.log
-          grep -Fx 'RV03 density fixtures: 20/20' /tmp/rv03.log
+          grep -Fx 'RV03 density fixtures: 28/28' /tmp/rv03.log
           if grep -E 'SCRIPT ERROR|Parse Error' /tmp/rv03.log; then exit 1; fi
           python3 - <<'PY'
           import struct
           from pathlib import Path
           p = Path('build/rv03-review')
-          expected = {f'{name}-{d}x.png': (360*d,640*d) for name in ('plane-neutral','plane-left','plane-right','plane-reduced','boat','heli0','heli1','heli2','jet-right','jet-left') for d in (1,3)}
+          expected = {f'{name}-{d}x.png': (360*d,640*d) for name in ('plane-neutral','plane-left','plane-right','plane-reduced','boat','heli0','heli1','heli2','jet-right','jet-left','fuel-approach','fuel-refill','bridge-intact','bridge-open') for d in (1,3)}
           assert {f.name for f in p.glob('*.png')} == set(expected)
           for name, size in expected.items():
               h = (p/name).read_bytes()[:24]
@@ -62,10 +62,10 @@ jobs:
           for path in docs docs/screenshots docs/screenshots/review "$target"; do test ! -L "$path"; done
           mkdir -p "$target"
           cp -- build/rv03-review/*.png "$target/"
-          printf '# RV03 actual capture evidence\n\n- Source commit: %s\n- Run: %s/actions/runs/%s\n- Godot 4.7.2, Xvfb; not Android QA.\n- Ten deterministic aircraft/enemy presentation fixtures at 360x640 and 1080x1920. Injected objects, not live routes. No visual acceptance implied.\n' "$GITHUB_SHA" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > "$target/README.md"
+          printf '# RV03 actual capture evidence\n\n- Source commit: %s\n- Run: %s/actions/runs/%s\n- Godot 4.7.2, Xvfb; not Android QA.\n- Fourteen deterministic aircraft, enemy, FUEL and bridge presentation fixtures at 360x640 and 1080x1920. Injected enemy objects; generated FUEL and bridge geometry; not live routes. No visual acceptance implied.\n' "$GITHUB_SHA" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > "$target/README.md"
           (cd "$target" && sha256sum -- *.png > SHA256SUMS)
           git add -- "$target"
           if git diff --cached --quiet; then exit 0; fi
-          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com -c core.hooksPath=/dev/null commit -m 'docs: persist RV03 real density screenshots [skip ci]'
+          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com -c core.hooksPath=/dev/null commit -m 'docs: persist RV03 real density screenshots'
           test "$(git ls-remote origin "$source_ref" | cut -f1)" = "$GITHUB_SHA"
           git push origin "HEAD:$source_ref"
