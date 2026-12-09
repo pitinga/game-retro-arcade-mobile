@@ -14,6 +14,7 @@ Current scope: exclusive G01 pilot. [Detailed R0–R7 roadmap](docs/RIVER-RAID-R
 | RV06-B | Pending; remaining HUD and menus |
 | RV07 | Pending; regression and device optimization |
 | RV08 | Pending; owner, focused independent Copilot, Android and legal gate |
+| G01 naming cleanup | Deferred; [Hero Slice → River Raid](docs/RIVER-RAID-VISUAL-REFORMULATION.md#deferred-g01-naming-cleanup--hero-slice--river-raid-owner-request-2026-12-09) |
 | R7 | Deferred; re-evaluate other titles after G01 |
 
 The detailed plan owns weights/dependencies and acceptance evidence. No parallel roadmap; keep this index and central portfolio roadmap aligned. No publication.
