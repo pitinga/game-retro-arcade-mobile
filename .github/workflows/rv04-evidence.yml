@@ -1,0 +1,71 @@
+name: RV04 visual evidence
+on:
+  push:
+    branches: [feature/g01-rv04-environment]
+    paths:
+      - 'games/river-shooter/**'
+      - 'assets/river-shooter/**'
+      - 'app/game_view.gd'
+      - 'core/**'
+      - 'project.godot'
+      - 'tests/capture_rv04.gd'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rv04-visual-evidence
+  cancel-in-progress: false
+jobs:
+  capture:
+    if: github.repository == 'pitinga/game-retro-arcade-mobile' && github.ref == 'refs/heads/feature/g01-rv04-environment'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: chickensoft-games/setup-godot@ac93246ea68518a384c1c280a496e5989341f2f6 # v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Verify engine
+        run: bash .github/scripts/verify-godot.sh
+      - name: Render ten RV04 fixtures at two densities
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth libgl1-mesa-dri
+          timeout 90s godot --headless --path . --editor --import --quit 2>&1 | tee /tmp/rv04-import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Compilation failed' /tmp/rv04-import.log; then exit 1; fi
+          timeout 120s xvfb-run -a -s '-screen 0 1600x2200x24' godot --path . --script res://tests/capture_rv04.gd 2>&1 | tee /tmp/rv04.log
+          grep -Fx 'RV04 density fixtures: 20/20' /tmp/rv04.log
+          if grep -E 'SCRIPT ERROR|Parse Error' /tmp/rv04.log; then exit 1; fi
+          python3 - <<'PY'
+          import struct
+          from pathlib import Path
+          p = Path('build/rv04-review')
+          expected = {f'{name}-{d}x.png': (360*d,640*d) for name in ('open','static-repeat','scroll-before-wrap','scroll-after-wrap','approach','bridge-intact','bridge-open','fork-approach','fork-interior','fork-exit') for d in (1,3)}
+          assert {f.name for f in p.glob('*.png')} == set(expected)
+          for name, size in expected.items():
+              h = (p/name).read_bytes()[:24]
+              assert h[:8] == bytes.fromhex('89504e470d0a1a0a') and struct.unpack('>II',h[16:24]) == size, name
+          PY
+      - name: Persist verified screenshots on this feature only
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_ref=refs/heads/feature/g01-rv04-environment
+          test "$GITHUB_REF" = "$source_ref"
+          test "$(git ls-remote origin "$source_ref" | cut -f1)" = "$GITHUB_SHA"
+          target=docs/screenshots/review/rv04
+          for path in docs docs/screenshots docs/screenshots/review "$target"; do test ! -L "$path"; done
+          mkdir -p "$target"
+          cp -- build/rv04-review/*.png "$target/"
+          printf '# RV04 actual capture evidence\n\n- Source commit: %s\n- Run: %s/actions/runs/%s\n- Godot 4.7.2, Xvfb; not Android QA.\n- Ten deterministic river, scroll-wrap, bridge and fork fixtures at 360x640 and 1080x1920. Generated sector geometry; enemy objects cleared for route sampling; not live-route playtests. Static repeat is a frozen-frame check. No visual acceptance implied.\n' "$GITHUB_SHA" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > "$target/README.md"
+          (cd "$target" && sha256sum -- *.png > SHA256SUMS)
+          git add -- "$target"
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com -c core.hooksPath=/dev/null commit -m 'docs: persist RV04 real density screenshots'
+          test "$(git ls-remote origin "$source_ref" | cut -f1)" = "$GITHUB_SHA"
+          git push origin "HEAD:$source_ref"

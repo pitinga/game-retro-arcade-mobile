@@ -5,7 +5,7 @@
 - Runtime source: [8432e58](https://github.com/pitinga/game-retro-arcade-mobile/commit/8432e587f5ffa3ece1b1609b9fba2fac5dfe3a71).
 - Original evidence: [c7d4d92](https://github.com/pitinga/game-retro-arcade-mobile/tree/c7d4d92397da89666eddcc1beef633db10c5ec4e/docs/screenshots/review/rv03); [approved gallery checkpoint](https://github.com/pitinga/game-retro-arcade-mobile/blob/baad20a4bb4ee650675b5ed7b2986b0950e6a62f/docs/screenshots/review/rv03/REVIEW.md).
 - Native Godot 4.7.2 / Xvfb, [capture run 48430381461](https://github.com/pitinga/game-retro-arcade-mobile/actions/runs/48430381461); [runtime CI 48430389075](https://github.com/pitinga/game-retro-arcade-mobile/actions/runs/48430389075).
-- No regeneration or recompression. Original Git blobs and SHA-256 manifest copied unchanged. 20 unchanged PNGs previously SHA-256 validated by migration; eight new PNGs independently verified. Final archive blob read-back required.
+- No regeneration or recompression. Original Git blobs and SHA-256 manifest copied unchanged. 20 unchanged PNGs previously SHA-256 validated by migration; eight new PNGs independently verified. Final archive read-back matched all 28 PNG Git blobs and manifest at 01a629c; PR #26 integrated at 919b3a4 after CI 48433153362.
 - Bridge pair: outside-span tolerance differences 0 at both densities; inside 3336 / 30168 pixels. No change to model/collision/indestructible FUEL. Deterministic fixtures, not physical Android or live-route certification.
 - Owner approval does not cover later FX, scenery, HUD, legal or publication gates.
 

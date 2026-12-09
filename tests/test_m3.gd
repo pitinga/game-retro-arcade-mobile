@@ -512,6 +512,44 @@ func test_river_premium() -> void:
 				opaque=opaque and pixel.a>0.99
 				colors[pixel.to_rgba32()]=true
 		check(opaque and colors.size()>=7,"RV03 opaque steel module material")
+	check(Premium.WaterReflections.get_size()==Vector2(768,768) and Premium.REFLECTION_TILE==768.0,"RV04 reflection period")
+	var reflection: Image=Premium.WaterReflections.get_image()
+	check(reflection!=null and not reflection.is_empty(),"RV04 reflection readable")
+	if reflection!=null and not reflection.is_empty():
+		var clear: int=0
+		var tinted: int=0
+		var bounded: bool=true
+		for py in range(0,768,3):
+			for px in range(0,768,3):
+				var alpha: float=reflection.get_pixel(px,py).a
+				bounded=bounded and alpha<0.7
+				if alpha<0.01: clear+=1
+				elif alpha>0.04: tinted+=1
+		check(bounded and clear>100 and tinted>100,"RV04 sparse low-contrast reflections")
+	var terrain: Image=Premium.Scenery.get_image()
+	check(Premium.Scenery.get_size()==Vector2(192,80) and terrain!=null and not terrain.is_empty(),"RV04 scenery atlas dimensions")
+	if terrain!=null and not terrain.is_empty():
+		for cell: int in range(6):
+			var visible: int=0
+			var gutters: bool=true
+			for py in range(40):
+				for px in range(32):
+					var alpha: float=terrain.get_pixel(cell*32+px,py).a
+					if alpha>0.5: visible+=1
+					if px==0 or px==31 or py==0 or py==39:
+						gutters=gutters and alpha<0.01
+			check(visible>30 and gutters,"RV04 scenery alpha and gutters "+str(cell))
+	var landscape:=River.new()
+	rng.seed=42
+	landscape.create(rng,"normal")
+	landscape.sector=3
+	landscape.generate_sector(rng,180.0)
+	var fork: float=landscape.geometry.fork_z
+	var island: Vector2=landscape.geometry.island_at(fork)
+	check(Premium.scenery_fits(landscape,island.x,fork,Vector2(12,16),0),"RV04 bounded island decoration")
+	check(not Premium.scenery_fits(landscape,island.x+island.y/2.0,fork,Vector2(12,16),0),"RV04 island edge rejects decoration")
+	check(not Premium.scenery_fits(landscape,25.0,landscape.geometry.bridge_z,Vector2(12,16),-1),"RV04 bridge road exclusion")
+	check(not Premium.scenery_fits(landscape,180.0,0.0,Vector2(12,16),-1),"RV04 water rejects decoration")
 	check(Premium.Water.get_size()==Vector2(512,512),"RV02 large seamless water tile dimensions")
 	check(Premium.WATER_TILE==512.0,"RV02 water scroll period matches texture")
 	# Material must remain opaque and have a visible, bounded blue value ramp.
