@@ -13,6 +13,7 @@ var _status: Label
 var active_game: Control
 const GameView = preload("res://app/game_view.gd")
 const RiverUI = preload("res://games/river-shooter/river_ui.gd")
+const CatalogUI = preload("res://app/catalog_ui.gd")
 const READY_GAMES = ["G01","G02","G03","G04","G05","G06","G07","G08","G09","G10"]
 const BG := Color("#101522")
 const SURFACE := Color("#202a3c")
@@ -43,12 +44,12 @@ func _style(fill: Color, border: Color) -> StyleBoxFlat:
 	s.content_margin_bottom = 8
 	return s
 
-func _reset(title: String) -> void:
+func _reset(title: String,premium: bool=false) -> void:
 	for node: Node in get_children():
 		remove_child(node)
 		node.queue_free()
 	var bg := ColorRect.new()
-	bg.color = BG
+	bg.color = CatalogUI.BG if premium else BG
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -60,9 +61,19 @@ func _reset(title: String) -> void:
 	shell.add_child(scroll)
 	content = VBoxContainer.new()
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.add_theme_constant_override("separation",12)
+	content.add_theme_constant_override("separation",8 if premium else 12)
 	scroll.add_child(content)
-	_label(title,26,MINT)
+	if not title.is_empty():
+		_label(title,26,MINT)
+	if premium:
+		scroll.follow_focus=true
+		var bar:=scroll.get_v_scroll_bar()
+		bar.custom_minimum_size.x=5
+		for state: String in ["scroll","grabber","grabber_highlight","grabber_pressed"]:
+			var style:=CatalogUI.box(Color("#1b344a") if state=="scroll" else Color("#456986"),Color.TRANSPARENT,3,0)
+			style.content_margin_left=2
+			style.content_margin_right=2
+			bar.add_theme_stylebox_override(state,style)
 	_fit_safe()
 
 func _fit_safe() -> void:
@@ -115,42 +126,41 @@ func _catalog() -> void:
 	selected = ""
 	if OS.has_feature("android"):
 		DisplayServer.screen_set_orientation(DisplayServer.SCREEN_PORTRAIT)
-	_reset("RETRO ARCADE")
-	_label(tr2("10 mundos · versão em desenvolvimento","10 worlds · development version"),13)
+	_reset("",true)
+	content.add_theme_constant_override("separation",4)
+	var banner:=CatalogUI.preview(content,CatalogUI.HEADER,48)
+	banner.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	var brand:=CatalogUI.text(content,"RETRO ARCADE",23,CatalogUI.MINT,true)
+	brand.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	if storage.load_status=="recovered":
-		_label(tr2("Dados recuperados da cópia de segurança.","Data recovered from backup."),14,GOLD)
+		_label(tr2("Dados recuperados da cópia de segurança.","Data recovered from backup."),13,GOLD)
 	elif storage.load_status=="damaged":
-		_label(tr2("Dados danificados. Foram preservados os registros válidos encontrados.","Damaged data. Valid records found were retained."),14,GOLD)
-	if qa_enabled():
-		_label("QA DEBUG · PRO TEST ONLY",16,GOLD)
-	_button(tr2("Configurações","Settings"),_settings)
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation",10)
-	grid.add_theme_constant_override("v_separation",10)
+		_label(tr2("Dados danificados. Foram preservados os registros válidos encontrados.","Damaged data. Valid records found were retained."),13,GOLD)
+	var utility:=HBoxContainer.new()
+	utility.add_theme_constant_override("separation",8)
+	content.add_child(utility)
+	var caption:=CatalogUI.text(utility,"QA DEBUG · PRO TEST ONLY" if qa_enabled() else tr2("10 mundos · em desenvolvimento","10 worlds · in development"),10,CatalogUI.GOLD if qa_enabled() else CatalogUI.MUTED,true)
+	caption.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	caption.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	var settings:=_button(tr2("Configurações","Settings"),_settings,utility)
+	settings.name="CatalogSettings"
+	settings.size_flags_horizontal=Control.SIZE_SHRINK_END
+	settings.custom_minimum_size=Vector2(116,44)
+	settings.add_theme_font_size_override("font_size",13)
+	CatalogUI.button_style(settings)
+	var grid:=GridContainer.new()
+	grid.name="CatalogGrid"
+	grid.columns=2
+	grid.add_theme_constant_override("h_separation",9)
+	grid.add_theme_constant_override("v_separation",9)
 	content.add_child(grid)
 	for item: Dictionary in Catalog.ITEMS:
-		var lock_text := "QA PRO" if qa_enabled() and not commerce.can_access(item.id) and item.id in READY_GAMES else ("PRO · "+tr2("BLOQUEADO","LOCKED") if not commerce.can_access(item.id) else ("PRO" if not item.free else tr2("GRÁTIS","FREE")))
-		var orientation := tr2(" · Girar"," · Rotate") if item.landscape else ""
-		var title: String = item.name+"\n"+lock_text+"\n"+str(item[storage.prefs.language])+orientation
-		var card := _button(title,_details.bind(item.id),grid)
-		card.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
-		card.custom_minimum_size.y = 112
-		card.accessibility_name=item.name+" · "+lock_text+" · "+str(item[storage.prefs.language])
-		if item.id=="G01":
-			card.name="RiverCard"
-			card.text=item.name+"\n"+tr2("GRÁTIS · Voo","FREE · Flight")
-			card.accessibility_name=item.name+" · "+tr2("Grátis, abrir detalhes","Free, open details")
-			card.icon=RiverUI.Hero
-			card.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
-			card.vertical_icon_alignment=VERTICAL_ALIGNMENT_TOP
-			card.expand_icon=true
-			card.add_theme_constant_override("icon_max_width",128)
-			card.add_theme_font_size_override("font_size",15)
-			card.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-			card.custom_minimum_size.y=152
-			card.add_theme_stylebox_override("normal",_style(Color("#183346"),GOLD))
-	_button(tr2("Conhecer PRO","About PRO"),_upgrade)
+		var status: String="QA PRO" if qa_enabled() and not commerce.can_access(item.id) and item.id in READY_GAMES else ("PRO · "+tr2("BLOQUEADO","LOCKED") if not commerce.can_access(item.id) else ("PRO" if not item.free else tr2("GRÁTIS","FREE")))
+		var description: String=str(item[storage.prefs.language])+(tr2(" · Girar"," · Rotate") if item.landscape else "")
+		CatalogUI.card(grid,item.id,item.name,status,description,CatalogUI.MINT if item.free else CatalogUI.GOLD,_details.bind(item.id))
+	var upgrade:=_button(tr2("Conhecer PRO","About PRO"),_upgrade)
+	CatalogUI.button_style(upgrade)
+	settings.grab_focus()
 
 func _details(id: String) -> void:
 	var item := Catalog.find(id)
@@ -160,7 +170,7 @@ func _details(id: String) -> void:
 	selected = id
 	page = "details"
 	if id=="G01" and can_play(id):
-		_river_details()
+		_start_game(id)
 		return
 	_reset(item.name)
 	_button(tr2("Voltar","Back"),_catalog)
@@ -185,35 +195,6 @@ func _details(id: String) -> void:
 	else:
 		var play := _button(tr2("Em breve · gameplay pendente","Coming soon · gameplay pending"),func() -> void: pass)
 		play.disabled=true
-
-func _river_details() -> void:
-	_reset(str(Catalog.find("G01").name))
-	var back_button:=_button(tr2("Voltar ao catálogo","Back to catalogue"),_catalog)
-	back_button.accessibility_name=back_button.text
-	RiverUI.preview(content,132)
-	_label(tr2("GRÁTIS · RETRATO","FREE · PORTRAIT"),13,GOLD)
-	_label(tr2("Pilote pelo rio, destrua pontes e abasteça sem atirar.","Fly the river, destroy bridges and refuel without firing."),16)
-	var panel:=RiverUI.panel(content)
-	RiverUI.label(panel,tr2("Dificuldade","Difficulty"),14,RiverUI.MUTED)
-	var option:=OptionButton.new()
-	option.name="RiverDifficulty"
-	option.accessibility_name=tr2("Dificuldade","Difficulty")
-	option.custom_minimum_size.y=52
-	option.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	var levels: Array[String]=["easy","normal","hard"]
-	for value: String in levels:
-		option.add_item(RiverUI.difficulty_name(value,storage.prefs.language=="pt"))
-	option.select(levels.find(level))
-	panel.add_child(option)
-	var record:=RiverUI.label(panel,tr2("Recorde: ","Best: ")+str(storage.records.get("G01:"+level+":1",0)),20,RiverUI.GOLD)
-	record.name="RiverBest"
-	option.item_selected.connect(func(index: int) -> void:
-		level=levels[index]
-		record.text=tr2("Recorde: ","Best: ")+str(storage.records.get("G01:"+level+":1",0)))
-	var play:=RiverUI.action(content,tr2("Jogar","Play"),_prepare_game.bind("G01"),true)
-	play.name="RiverPlay"
-	_label(tr2("Um dedo: arraste para pilotar e mantenha pressionado para atirar. Solte para abastecer.","One finger: drag to steer and hold to fire. Release to refuel."),14,RiverUI.MUTED)
-	play.grab_focus()
 
 func _prepare_game(id: String) -> void:
 	if not can_play(id) or not id in READY_GAMES:
@@ -241,12 +222,13 @@ func _start_game(id: String) -> void:
 	shell=null
 	var view:=GameView.new()
 	var prefs: Dictionary=storage.prefs.duplicate(true)
-	prefs["best_score"]=storage.records.get(id+":"+level+":1",0)
-	view.configure(id,level,storage.prefs.language,prefs)
+	var session_level: String="normal" if id=="G01" else level
+	prefs["best_score"]=storage.records.get(id+":"+session_level+":1",0)
+	view.configure(id,session_level,storage.prefs.language,prefs)
 	active_game=view
 	view.exit_requested.connect(_catalog)
 	view.restart_requested.connect(_start_game.bind(id))
-	view.completed.connect(_game_completed.bind(id,level))
+	view.completed.connect(_game_completed.bind(id,session_level))
 	add_child(view)
 	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 func _game_completed(result: Dictionary,id: String,difficulty: String) -> void:
