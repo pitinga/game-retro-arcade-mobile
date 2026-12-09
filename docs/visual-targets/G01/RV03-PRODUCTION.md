@@ -4,12 +4,12 @@ Baseline: owner-approved [RV02 archive](RV02/README.md); keep the R1 art directi
 
 | Family | Current frame contract | Next production work | Status |
 |---|---|---|---|
-| Aircraft | plane/plane_left/plane_right 16×16 source units, 32×32 displayed, pivot 8,8 | Bank silhouettes, preserve neutral; immunity, thrust and death feedback coordination with RV05 | Bank candidate CI passed; native review pending |
-| Boat | 11×18 source units, center pivot, model-derived display extent | Distinct hull/deck/cabin, wake/impact contract | Candidate; CI passed, native visual review pending |
-| Helicopter | three 16×10 source frames, fixed center | Cohesive body, cockpit, tail and rotor silhouette | Candidate; CI passed, native visual review pending |
-| Jet | two 18×10 source frames, fixed center | Directional propulsion and coherent metal material | Candidate; CI passed, native visual review pending |
-| FUEL | 18×38 source units, exactly 36×76 interaction footprint | Legibility, station material, refill feedback only, indestructible | Implemented; CI and native review pending |
-| Bridge | geometry-derived road, supports and over-water span | Original modular deck/material and intact/destroyed pair | Implemented; CI and paired capture pending |
+| Aircraft | plane/plane_left/plane_right 16×16 source units, 32×32 displayed, pivot 8,8 | Bank silhouettes, preserve neutral; immunity, thrust and death feedback coordination with RV05 | CI passed; owner visual acceptance pending |
+| Boat | 11×18 source units, center pivot, model-derived display extent | Distinct hull/deck/cabin, wake/impact contract | Candidate; CI passed; owner visual acceptance pending |
+| Helicopter | three 16×10 source frames, fixed center | Cohesive body, cockpit, tail and rotor silhouette | Candidate; CI passed; owner visual acceptance pending |
+| Jet | two 18×10 source frames, fixed center | Directional propulsion and coherent metal material | Candidate; CI passed; owner visual acceptance pending |
+| FUEL | 18×38 source units, exactly 36×76 interaction footprint | Legibility, station material, refill feedback only, indestructible | Implemented; CI passed, owner visual acceptance pending |
+| Bridge | geometry-derived road, supports and over-water span | Original modular deck/material and intact/destroyed pair | Implemented; CI and paired capture passed; owner visual acceptance pending |
 
 For each family: native dimensions, alpha and gutters, stable logical pivot/extent, visual state distinction, no hitbox growth; source Git blob and provenance; actual screenshots/contact sheet; M1–M6 and Android ARM64 CI. For bridge, exact unchanged land pixels outside span. No new mechanics or release. Preserve original SVG atlas layout unless a tested migration is justified. No placeholder asset marked final.
 
@@ -22,3 +22,6 @@ Candidate evidence: [20 native captures](../../screenshots/review/rv03/README.md
 
 ## RV03 full production candidate — 2026-12-09
 All six families now implemented for RV03: retained neutral/three banks, silver boat, three helicopter rotor states, mirrored jet directions (prior source 3421cc2 passed M1–M6 and 20 native captures); refined FUEL original red panel with larger high-contrast 7-unit vector lettering, metallic rails and fixed 18×38 source/36×76 world footprint; original 12×24 logical (24×48 raster) repeating steel-deck module, clipped to existing span, with global lane stripe and identical land road/abutment logic. No model, physics, collision, damage/score, FUEL refill rule, HUD, environment, release or dependency changes. Native evidence expanded from 20 to 28 PNGs (14 fixtures at 1x/3x), including approach/refill and intact/open bridge; full-image paired regression must report zero differences outside span tolerance. Added M3 deck dimensions/opacity/palette and FUEL label contrast/pivot/gutter checks. Inspected previous actual 1x bank, boat, helicopter and jet captures: recognizable distinct silhouettes, consistent top-down scale and no obvious bleed; small enemies remain intentional; visual final approval pending. GodotPrompter 2d-essentials, Awesome Gamedev create-game-assets and Awesome AI-Built Games live catalogue consulted; official GitHub release endpoint returns Godot 4.7.2-stable, matching pinned version. New art authored as SVG and procedural clipping; no external game pixels. New candidate CI and 28 native captures not yet verified, no local Godot or physical Android test. Evidence workflow writes to same feature only; evidence-only commit triggers final PR CI (no capture loop). Next verify new-head CI, inspect all six families in actual captures and consolidate approval board/manifest before owner RV03 gate. RV05 owns remaining timing/FX refinements. RV03 implementation candidate complete, not accepted; approved weight remains 32.5% (52.5% only after RV03 owner acceptance). PR #26 remains draft. No new branches.
+
+
+[Consolidated actual capture gallery](../../screenshots/review/rv03/REVIEW.md). Runtime and capture CI green; owner gate pending.
