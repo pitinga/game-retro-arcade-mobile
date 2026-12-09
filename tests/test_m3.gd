@@ -523,6 +523,20 @@ func test_river_premium() -> void:
 	check(pixels!=null and not pixels.is_empty(),"RV02 readable atlas source")
 	if pixels!=null and not pixels.is_empty():
 		check(pixels.get_pixel(34,0).a<0.01 and pixels.get_pixel(122,55).a<0.01,"RV02 transparent atlas gutters")
+		# RV03 bank frames change wing silhouette without moving the fuselage pivot.
+		var left_wing_delta: int=0
+		var right_wing_delta: int=0
+		for py in range(14,24):
+			for px in range(0,12):
+				if absf(pixels.get_pixel(px,py).a-pixels.get_pixel(36+px,py).a)>0.5:
+					left_wing_delta+=1
+			for px in range(20,32):
+				if absf(pixels.get_pixel(px,py).a-pixels.get_pixel(72+px,py).a)>0.5:
+					right_wing_delta+=1
+		check(left_wing_delta>0 and right_wing_delta>0,"RV03 bank silhouettes differ from neutral")
+		for origin: int in [0,36,72]:
+			check(pixels.get_pixel(origin+16,16).a>0.9,"RV03 aircraft fixed center pivot")
+			check(pixels.get_pixel(origin+32,16).a<0.01,"RV03 aircraft transparent right gutter")
 		var red_count: int=0
 		for py in range(40,116):
 			for px in range(84,120):

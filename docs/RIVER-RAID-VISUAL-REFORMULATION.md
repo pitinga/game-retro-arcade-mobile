@@ -1,6 +1,6 @@
 # RIVER RΛID — Deep Visual Reformulation (Premium Remaster 2.0)
 
-**Status:** RV01, RV02 and RV06-A owner accepted (32.5% weighted); RV02 archive and exact capture read-back verified; RV03 next. R6 remains open; R7 deferred. Weights are planning estimates, not measured effort. No final commercial approval or publication.
+**Status:** RV01, RV02 and RV06-A owner accepted (32.5% weighted); RV02 archive and exact capture read-back verified; RV03 in progress. R6 remains open; R7 deferred. Weights are planning estimates, not measured effort. No final commercial approval or publication.
 
 ## 0. Immutable restart checkpoint
 
@@ -22,7 +22,7 @@ Art direction must define one light direction, hue/value ramps and palette roles
 |---|---:|---|---|---|
 | RV01 | 10% | Reference research, art-direction bible, source/asset inventory and baseline profiling | Documented original design rationale and actionable target | Complete (desktop baseline; physical baseline pending) |
 | RV02 | 15% | Archive the already owner-approved consolidated target; produce faithful actual-size modular vertical slice V04/V06/V07/V08 and HUD | Exact PNG verification, real Godot renders compared against target, owner fidelity approval | Complete — owner accepted 2026-12-09; 12/12 exact captures verified; integration pending |
-| RV03 | 20% | Full original aircraft, enemies, FUEL and bridge asset families, sprite sheets/animation metadata | Every asset passes silhouette, alpha, pivot, frame, footprint, license checks and hero-style consistency | Next |
+| RV03 | 20% | Full original aircraft, enemies, FUEL and bridge asset families, sprite sheets/animation metadata | Every asset passes silhouette, alpha, pivot, frame, footprint, license checks and hero-style consistency | In progress — aircraft candidate; CI pending |
 | RV04 | 15% | Modular water, shore, terrain, island, sparse trees/rocks and bridge transitions | Seam-free moving scene, paired bridge road unchanged, all generated routes visible and uncluttered | Pending |
 | RV05 | 10% | Flight banking, rotors, wake, shot, impact, bridge collapse, refuel, death, checkpoint visual feedback | Short motion clips/actual frames; bounded effects, no visual collision ambiguity, reduced motion works | Pending |
 | RV06-A | 7.5% | P0 catalog and G01 presentation/details, based on approved shell direction and V01/V02 | Actual screenshots and owner fidelity approval; existing access, settings, focus, navigation | Owner fidelity approved; physical Android pending |
@@ -82,7 +82,7 @@ At any new session: read AGENTS.md, this file, visual spec, project context and 
 
 | Checkpoint | Value |
 |---|---|
-| Current stage | RV01, RV02 and RV06-A accepted; 32.5% weighted; RV03 next |
+| Current stage | RV01, RV02 and RV06-A accepted; 32.5% weighted; RV03 in progress |
 | Overall roadmap | R6 open; 6/8 technical milestones complete |
 | Owner accepted | Consolidated 14-panel target, RV06-A catalog and RV02 runtime slice; final R6 art not yet accepted |
 | Last runtime / capture | 9197464 / 019b2a5 |
@@ -167,3 +167,7 @@ Exact source [e2f521e](https://github.com/pitinga/game-retro-arcade-mobile/commi
 
 ## RV02 owner acceptance — 2026-12-09
 Owner explicitly closed RV02. Approved runtime [9197464](https://github.com/pitinga/game-retro-arcade-mobile/commit/919746436aab1dd378e27bdefe0c4600ddf6711c); branch checkpoint [d6fc967](https://github.com/pitinga/game-retro-arcade-mobile/commit/d6fc967a63791d18786e5b9e77c9b49ab0daefe8) differs only in three planning documents. Exact runtime CI [48379363793](https://github.com/pitinga/game-retro-arcade-mobile/actions/runs/48379363793), latest branch CI [48394725258](https://github.com/pitinga/game-retro-arcade-mobile/actions/runs/48394725258), and capture CI [48379345790](https://github.com/pitinga/game-retro-arcade-mobile/actions/runs/48379345790) succeeded. All 12 actual PNGs independently retrieved from immutable [evidence 019b2a5](https://github.com/pitinga/game-retro-arcade-mobile/tree/019b2a5cacac0d799563e2aa08fb0fba0816b369/docs/screenshots/review/rv02), decoded, checked for native dimensions (360×640, 720×1280, 1080×1920) and SHA-256 recomputed against the manifest; 12/12 matched. Exact original blobs preserved in [RV02 acceptance archive](https://github.com/pitinga/game-retro-arcade-mobile/tree/feat/g01-rv02-hero-slice/docs/visual-targets/G01/RV02), separate from runtime assets; they are engine captures, not new concepts or physical Android QA. No further RV02 art iteration. Weighted visual acceptance 32.5% (RV01 10%, RV02 15%, RV06-A 7.5%). RV03 is next: original aircraft, boat, helicopter, jet, FUEL and bridge modular families, stable frame/pivot/footprint, source/provenance and native QA. Dedicated naming maintenance remains separate after RV02, preserving immutable history and stable IDs; use River Raid terminology in new work. PR #25 integration and physical Android, legal and final focused independent review remain open; no publication.
+
+
+## RV03 first production candidate — 2026-12-09
+Branch `feature/g01-rv03-river-raid-assets` from owner-approved RV02 archive commit 9797a3186b04187f87ee55586add89e0be4eba93. Begin aircraft family: keep the exact accepted neutral sprite; replace left/right bank frames with original asymmetric wing foreshortening and reflected opposite-bank geometry, fixed 16×16 logical source cells, 32×32 native source/display, center pivot (8,8), unchanged decorative extent, collision, model, input and effects. Existing renderer selects bank by velocity; reduced motion still selects neutral. Added M3 source-alpha checks for changed wing silhouettes, stable opaque center and transparent gutter. No change to water, bridge, shell, game balance, other games, dependencies or publication. This is a candidate, not family completion or fidelity approval. No local Godot/raster scanner or new native captures executed in this session; CI and actual bank-motion captures must verify craft, pivot, gutters and regression. Full aircraft feedback, boat, helicopter, jet, FUEL and bridge families remain pending. GodotPrompter installed 2d-essentials; Awesome Gamedev upstream router and create-game-assets (c6217f5); Awesome AI-Built Games live README catalog consulted, no games played or external assets reused. Preserve owner-approved 32.5% weighted baseline. Naming maintenance remains separate; use River Raid in new branch and docs.
