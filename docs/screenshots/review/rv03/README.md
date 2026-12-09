@@ -1,6 +1,3 @@
-# RV03 actual capture evidence
+# RV03 evidence moved
 
-- Source commit: 8432e587f5ffa3ece1b1609b9fba2fac5dfe3a71
-- Run: https://github.com/pitinga/game-retro-arcade-mobile/actions/runs/48430381461
-- Godot 4.7.2, Xvfb; not Android QA.
-- Fourteen deterministic aircraft, enemy, FUEL and bridge presentation fixtures at 360x640 and 1080x1920. Injected enemy objects; generated FUEL and bridge geometry; not live routes. No visual acceptance implied.
+Owner approved 2026-12-09. Exact PNGs, provenance and manifest are now in [the canonical RV03 archive](../../../visual-targets/G01/RV03/README.md). [Immutable original evidence](https://github.com/pitinga/game-retro-arcade-mobile/tree/c7d4d92397da89666eddcc1beef633db10c5ec4e/docs/screenshots/review/rv03). No duplicate binaries.

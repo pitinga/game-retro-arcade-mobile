@@ -1,6 +1,6 @@
 # RIVER RΛID — Deep Visual Reformulation (Premium Remaster 2.0)
 
-**Status:** RV01, RV02 and RV06-A owner accepted (32.5% weighted); RV02 archive and exact capture read-back verified; RV03 in progress. R6 remains open; R7 deferred. Weights are planning estimates, not measured effort. No final commercial approval or publication.
+**Status:** RV01, RV02, RV03 and RV06-A owner accepted (52.5% weighted); RV02 and RV03 exact capture archives; RV03 integration pending. R6 remains open; R7 deferred. Weights are planning estimates, not measured effort. No final commercial approval or publication.
 
 ## 0. Immutable restart checkpoint
 
@@ -22,7 +22,7 @@ Art direction must define one light direction, hue/value ramps and palette roles
 |---|---:|---|---|---|
 | RV01 | 10% | Reference research, art-direction bible, source/asset inventory and baseline profiling | Documented original design rationale and actionable target | Complete (desktop baseline; physical baseline pending) |
 | RV02 | 15% | Archive the already owner-approved consolidated target; produce faithful actual-size modular vertical slice V04/V06/V07/V08 and HUD | Exact PNG verification, real Godot renders compared against target, owner fidelity approval | Complete — owner accepted 2026-12-09; 12/12 exact captures verified; PR #25 merged |
-| RV03 | 20% | Full original aircraft, enemies, FUEL and bridge asset families, sprite sheets/animation metadata | Every asset passes silhouette, alpha, pivot, frame, footprint, license checks and hero-style consistency | Full production candidate implemented; runtime CI and 28 native captures passed; owner review pending |
+| RV03 | 20% | Full original aircraft, enemies, FUEL and bridge asset families, sprite sheets/animation metadata | Every asset passes silhouette, alpha, pivot, frame, footprint, license checks and hero-style consistency | Complete — owner accepted 2026-12-09; exact capture archive; PR #26 integration pending |
 | RV04 | 15% | Modular water, shore, terrain, island, sparse trees/rocks and bridge transitions | Seam-free moving scene, paired bridge road unchanged, all generated routes visible and uncluttered | Pending |
 | RV05 | 10% | Flight banking, rotors, wake, shot, impact, bridge collapse, refuel, death, checkpoint visual feedback | Short motion clips/actual frames; bounded effects, no visual collision ambiguity, reduced motion works | Pending |
 | RV06-A | 7.5% | P0 catalog and G01 presentation/details, based on approved shell direction and V01/V02 | Actual screenshots and owner fidelity approval; existing access, settings, focus, navigation | Owner fidelity approved; physical Android pending |
@@ -82,11 +82,11 @@ At any new session: read AGENTS.md, this file, visual spec, project context and 
 
 | Checkpoint | Value |
 |---|---|
-| Current stage | RV01, RV02 and RV06-A accepted; 32.5% weighted; RV03 in progress |
+| Current stage | RV01, RV02, RV03 and RV06-A accepted; 52.5% weighted; RV04 next |
 | Overall roadmap | R6 open; 6/8 technical milestones complete |
 | Owner accepted | Consolidated 14-panel target, RV06-A catalog and RV02 runtime slice; final R6 art not yet accepted |
 | Last runtime / capture | 9197464 / 019b2a5 |
-| Next concrete action | Obtain owner fidelity decision on consolidated RV03 gallery; archive exact evidence and merge after final CI; keep naming maintenance separate |
+| Next concrete action | Integrate accepted RV03 PR #26 after final CI; begin RV04 modular environment; keep naming maintenance separate |
 | Blockers | Physical Android/audio QA, legal clearance and final independent reviews pending; RV02 archive and owner gates closed |
 | Pending decisions | Technical asset source density and performance budgets/device selection; match approved visual target; no new style selection |
 | Audio QA | Private build successful, artifact 16109592987 available at checkpoint; listening pending |
@@ -183,3 +183,7 @@ All six families now implemented for RV03: retained neutral/three banks, silver 
 
 ## RV03 consolidated visual acceptance candidate — 2026-12-09
 All six asset families implemented at runtime source 8432e587f5ffa3ece1b1609b9fba2fac5dfe3a71. [M1–M6 and ARM64 CI](https://github.com/pitinga/game-retro-arcade-mobile/actions/runs/48430389075) and [native visual evidence](https://github.com/pitinga/game-retro-arcade-mobile/actions/runs/48430381461) passed. Evidence commit c7d4d92397da89666eddcc1beef633db10c5ec4e changes only 8 new PNGs and 2 manifests; 20 earlier PNGs have identical manifest entries and Git blobs, with prior migration hash validation. Independently re-read all eight new PNGs from GitHub, recomputed SHA-256, checked PNG signature and native dimensions; all match. Paired bridge fixture outside-span tolerance differences 0 at 1x and 3x; inside 3336 and 30168 pixels respectively. Inspected all 14 native 1x fixture states (four earlier inspected, unchanged blobs, ten current inspected); FUEL label readable, refill fixture HUD and plane overlap coherent, intact/open bridge geometry stable, original enemies distinct. These are deterministic Xvfb fixtures, not physical Android or actual live-route playtests. [Visual acceptance gallery](docs/screenshots/review/rv03/REVIEW.md) presents actual unmodified PNGs and full-density links. No new concepts or assets needed before owner fidelity decision. Final evidence-only bot PR run 48430546479 concluded action_required with no jobs; not a failing gameplay test, exact reason not returned by API. This documentation-only user-initiated checkpoint requests ordinary PR CI again; verify exact head before merge. Owner RV03 visual acceptance still pending; PR #26 remains draft, approved weight 32.5%, becomes 52.5% only upon acceptance and exact evidence archival. No new branch, runtime change, publication or independent Copilot/physical Android approval.
+
+
+## RV03 owner acceptance — 2026-12-09
+Owner explicitly approved the consolidated [RV03 gallery](https://github.com/pitinga/game-retro-arcade-mobile/blob/baad20a4bb4ee650675b5ed7b2986b0950e6a62f/docs/screenshots/review/rv03/REVIEW.md). Runtime source [8432e58](https://github.com/pitinga/game-retro-arcade-mobile/commit/8432e587f5ffa3ece1b1609b9fba2fac5dfe3a71), [M1–M6 and ARM64 CI](https://github.com/pitinga/game-retro-arcade-mobile/actions/runs/48430389075) passed; [28/28 native captures](https://github.com/pitinga/game-retro-arcade-mobile/actions/runs/48430381461) passed, zero differences outside bridge span tolerance at 1x/3x. Evidence commit c7d4d92; 20 prior PNGs unchanged and SHA-256 validated in migration 48429726451, eight new files independently decoded/read back and verified against manifest. Preserve the exact original 28 PNG blobs and manifest in [RV03 approved archive](docs/visual-targets/G01/RV03/README.md); move from candidate directory (no duplicate binaries), leave navigation stubs and historical immutable links. Owner approval covers six modular asset families and 14 deterministic fixture states at two densities; not final legal, Android device, live route or release approval. Weighted visual acceptance 52.5% after archive read-back; PR #26 integration and final exact-head CI pending. Retire completed RV03 branch-specific capture writer. Next RV04: modular water, shore, terrain/island and sparse vegetation, fixed gameplay geometry and paired bridge regression; start a new feature only after PR #26 integration. No runtime change, publication or new review branch.
