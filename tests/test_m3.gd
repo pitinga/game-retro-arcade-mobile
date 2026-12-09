@@ -500,7 +500,37 @@ func test_river_premium() -> void:
 		var frame: Rect2=Premium.FRAMES[name]
 		check(Rect2(Vector2.ZERO,atlas.get_size()).encloses(Rect2(frame.position*2.0,frame.size*2.0)),"R4 atlas bounds "+name)
 	check(Premium.FRAMES.fuel.size*2==River.FUEL_HALF*2,"R4 FUEL art bounds match collision")
-	check(Premium.Water.get_size()==Vector2(64,64),"R4 repeat tile dimensions")
+	check(Premium.Water.get_size()==Vector2(512,512),"RV02 large seamless water tile dimensions")
+	check(Premium.WATER_TILE==512.0,"RV02 water scroll period matches texture")
+	# Material must remain opaque and have a visible, bounded blue value ramp.
+	var water_pixels: Image=Premium.Water.get_image()
+	check(water_pixels!=null and not water_pixels.is_empty(),"RV02 readable water source")
+	if water_pixels!=null and not water_pixels.is_empty():
+		var dark_blue: float=1.0
+		var light_blue: float=0.0
+		var opaque_blue: bool=true
+		for py in range(0,512,7):
+			for px in range(0,512,7):
+				var sample: Color=water_pixels.get_pixel(px,py)
+				opaque_blue=opaque_blue and sample.a>0.99 and sample.b>sample.g and sample.g>sample.r
+				dark_blue=minf(dark_blue,sample.b)
+				light_blue=maxf(light_blue,sample.b)
+		check(opaque_blue and light_blue-dark_blue>=0.12,"RV02 opaque blue water material ramp")
+
+	check(Premium.AIRCRAFT_EXTENT==Vector2(32,32),"RV02 bounded decorative aircraft extent")
+	# Source alpha/gutters and target-specific palette checks at native atlas density.
+	var pixels: Image=atlas.get_image()
+	check(pixels!=null and not pixels.is_empty(),"RV02 readable atlas source")
+	if pixels!=null and not pixels.is_empty():
+		check(pixels.get_pixel(34,0).a<0.01 and pixels.get_pixel(122,55).a<0.01,"RV02 transparent atlas gutters")
+		var red_count: int=0
+		for py in range(40,116):
+			for px in range(84,120):
+				var pixel: Color=pixels.get_pixel(px,py)
+				if pixel.a>0.9 and pixel.r>0.6 and pixel.r>pixel.g*1.6 and pixel.r>pixel.b*1.6:
+					red_count+=1
+		check(red_count>150,"RV02 red FUEL panel source")
+
 	for kind: String in ["shot","impact","bridge","death","fuel","low","engine","music","checkpoint"]:
 		var sound:=Presentation._stream(kind)
 		check(sound.mix_rate==16000 and sound.data.size()>0 and sound.data.size()%2==0,"R4 synthesized audio "+kind)
