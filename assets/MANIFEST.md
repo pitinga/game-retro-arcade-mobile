@@ -78,3 +78,7 @@ Exact source [8717b5c](https://github.com/pitinga/game-retro-arcade-mobile/commi
 ## RV02 fourth material-family candidate — 2026-12-09
 - `river-shooter/water.svg` (Git blob `367d14fc61224ba66bf7b95eedb33c0b08868d8d`): original ChatGPT-assisted deterministic toroidal 512×512 SVG. Broad color planes, irregular troughs and broken sunlit crests; all shapes crossing tile boundaries duplicated at ±512 in both axes. Opaque blue-only palette. No concept pixels, external assets or dependencies. Runtime sampling unchanged; M3 now checks opacity and visible blue range. Native Godot render and seam review pending.
 - `premium_render.gd`: nested, world-anchored inland material ramps; exact corridor edge and collision remain unchanged. Owner approval pending.
+
+
+## RV02 accepted source baseline — 2026-12-09
+Original editable SVGs remain project-authored, no third-party pixels. Runtime source 919746436aab1dd378e27bdefe0c4600ddf6711c; atlas blob 84dc8465ed6c9205d6b6bb88a80e6e27bcb081c1, water blob 367d14fc61224ba66bf7b95eedb33c0b08868d8d, card blob 5aa1a44beb9e4ec8ad59fe3ae94b817db9a075c6. [Acceptance archive](../docs/visual-targets/G01/RV02/README.md). RV03 production families pending; no additional asset created or legal clearance implied.
