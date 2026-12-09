@@ -25,11 +25,16 @@ func run() -> void:
 		app.storage.records={"G01:normal:1":1200}
 		app.level="normal"
 		var tag:= "G01-"+str(dims.x)+"x"+str(dims.y)+"-"+lang
-		app._details("G01")
-		if not await snap(tag+"-fixture-details"):
+		var alternate: String="pt" if lang=="en" else "en"
+		app.storage.prefs.language=alternate
+		app._catalog()
+		app.find_child("RiverCard",true,false).pressed.emit()
+		if not await snap("G01-"+str(dims.x)+"x"+str(dims.y)+"-"+alternate+"-tutorial"):
 			quit(1)
 			return
-		app._start_game("G01")
+		app.storage.prefs.language=lang
+		app._catalog()
+		app.find_child("RiverCard",true,false).pressed.emit()
 		await process_frame
 		var view: Control=app.active_game
 		view.host.set_process(false)
@@ -37,6 +42,9 @@ func run() -> void:
 			quit(1)
 			return
 		view._resume()
+		if not await snap(tag+"-arcade-start"):
+			quit(1)
+			return
 		view.pause_game()
 		view._confirm_exit()
 		if not await snap(tag+"-confirm-exit"):
@@ -75,5 +83,5 @@ func run() -> void:
 	await process_frame
 	for suffix: String in ["",".bak",".tmp",".bak.tmp"]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path+suffix))
-	print("R5 18 actual UI captures completed (injected records and terminal fixtures explicitly labeled)")
+	print("R5/RV06-A 21 actual UI captures completed (injected records and terminal fixtures explicitly labeled)")
 	quit(0)

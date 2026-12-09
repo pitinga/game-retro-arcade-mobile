@@ -306,7 +306,7 @@ func fuel_fixture(speed: String) -> float:
 	r.objects.append({"id":1,"kind":"fuel","x":180.0,"z":120.0,"side":1.0})
 	var start_energy: float=r.energy
 	while r.distance<180.0:
-		r.step({"down":speed=="slow","up":speed=="fast"},1.0/60,rng)
+		r.step({"down":speed=="slow","up":speed=="fast","fire":true},1.0/60,rng)
 	return r.energy-start_energy
 
 func test_river_world() -> void:
@@ -340,8 +340,14 @@ func test_river_world() -> void:
 	r=fixture_river()
 	r.energy=70.0
 	r.objects.append({"id":1,"kind":"fuel","x":180.0,"z":30.0,"side":1.0})
-	r.step({"fire":true},1.0/60,rng)
-	check(r.consumed.has(1) and r.energy<70.0,"R3 shot destroys fuel before refill")
+	var held: Dictionary={"analog":{"river":{"id":7,"capture":1,"delta":Vector2.ZERO}}}
+	r.step(held,1.0/60,rng)
+	check(not r.consumed.has(1) and r.shots.size()==1 and r.score==0,"FUEL passes shots without damage or reward")
+	check(absf(r.energy-(70.0+(River.FUEL_RATE-5.0)/60.0))<0.001,"Held fire refills during overlap")
+	r.objects.append({"id":2,"kind":"boat","x":180.0,"z":66.0,"side":1.0})
+	for tick in range(6):
+		r.step({},1.0/60,rng)
+	check(not r.consumed.has(1) and r.consumed.has(2) and r.score==60,"In-flight shot reaches boat through FUEL after release")
 	r=fixture_river()
 	r.energy=70.0
 	r.objects.append({"id":1,"kind":"fuel","x":203.0,"z":120.0,"side":1.0})
@@ -373,8 +379,10 @@ func test_river_world() -> void:
 		r.step({"fire":true},1.0/60,rng)
 	check(r.bridge_destroyed and r.score==River.BRIDGE_SCORE,"R3 no checkpoint score farming")
 	r.distance=r.length-0.1
+	var sector_speed: float=r.scroll_speed()
 	var carry: float=r.energy
 	r.step({},1.0/60,rng)
+	check(r.scroll_speed()>sector_speed,"G01 next sector raises arcade speed")
 	check(r.sector==2 and r.score==River.BRIDGE_SCORE and r.energy<carry,"R3 bridge checkpoint advances once and carries fuel")
 	r=fixture_river()
 	r.objects.append({"id":1,"kind":"boat","x":180.0,"z":37.0,"side":1.0})
@@ -458,7 +466,7 @@ func river_agent_input(r: RefCounted,side: int) -> Dictionary:
 	for o: Dictionary in r.objects:
 		if o.kind=="fuel" and not r.consumed.has(o.id) and float(o.z)-r.distance>=-55.0 and float(o.z)-r.distance<135.0:
 			target=float(o.x)
-			fire=false
+			fire=true
 			break
 	# Brake early based on the actual keyboard acceleration (1080u/s²).
 	var stop_distance: float=r.vx*absf(r.vx)/(2.0*3.0*River.W)
@@ -492,7 +500,37 @@ func test_river_premium() -> void:
 		var frame: Rect2=Premium.FRAMES[name]
 		check(Rect2(Vector2.ZERO,atlas.get_size()).encloses(Rect2(frame.position*2.0,frame.size*2.0)),"R4 atlas bounds "+name)
 	check(Premium.FRAMES.fuel.size*2==River.FUEL_HALF*2,"R4 FUEL art bounds match collision")
-	check(Premium.Water.get_size()==Vector2(64,64),"R4 repeat tile dimensions")
+	check(Premium.Water.get_size()==Vector2(512,512),"RV02 large seamless water tile dimensions")
+	check(Premium.WATER_TILE==512.0,"RV02 water scroll period matches texture")
+	# Material must remain opaque and have a visible, bounded blue value ramp.
+	var water_pixels: Image=Premium.Water.get_image()
+	check(water_pixels!=null and not water_pixels.is_empty(),"RV02 readable water source")
+	if water_pixels!=null and not water_pixels.is_empty():
+		var dark_blue: float=1.0
+		var light_blue: float=0.0
+		var opaque_blue: bool=true
+		for py in range(0,512,7):
+			for px in range(0,512,7):
+				var sample: Color=water_pixels.get_pixel(px,py)
+				opaque_blue=opaque_blue and sample.a>0.99 and sample.b>sample.g and sample.g>sample.r
+				dark_blue=minf(dark_blue,sample.b)
+				light_blue=maxf(light_blue,sample.b)
+		check(opaque_blue and light_blue-dark_blue>=0.12,"RV02 opaque blue water material ramp")
+
+	check(Premium.AIRCRAFT_EXTENT==Vector2(32,32),"RV02 bounded decorative aircraft extent")
+	# Source alpha/gutters and target-specific palette checks at native atlas density.
+	var pixels: Image=atlas.get_image()
+	check(pixels!=null and not pixels.is_empty(),"RV02 readable atlas source")
+	if pixels!=null and not pixels.is_empty():
+		check(pixels.get_pixel(34,0).a<0.01 and pixels.get_pixel(122,55).a<0.01,"RV02 transparent atlas gutters")
+		var red_count: int=0
+		for py in range(40,116):
+			for px in range(84,120):
+				var pixel: Color=pixels.get_pixel(px,py)
+				if pixel.a>0.9 and pixel.r>0.6 and pixel.r>pixel.g*1.6 and pixel.r>pixel.b*1.6:
+					red_count+=1
+		check(red_count>150,"RV02 red FUEL panel source")
+
 	for kind: String in ["shot","impact","bridge","death","fuel","low","engine","music","checkpoint"]:
 		var sound:=Presentation._stream(kind)
 		check(sound.mix_rate==16000 and sound.data.size()>0 and sound.data.size()%2==0,"R4 synthesized audio "+kind)
@@ -573,19 +611,13 @@ func test_river_r5() -> void:
 	app.storage.records={"G01:easy:1":100,"G01:normal:1":200,"G01:hard:1":300}
 	app._catalog()
 	var card: Button=app.find_child("RiverCard",true,false)
-	check(card!=null and card.icon!=null and card.text.contains("RIVER RΛID") and card.text.contains("GRÁTIS"),"R5 card identity/free art")
-	app._details("G01")
-	var option: OptionButton=app.find_child("RiverDifficulty",true,false)
-	var record: Label=app.find_child("RiverBest",true,false)
-	check(option!=null and record!=null,"R5 details nodes")
-	if option!=null and record!=null:
-		option.select(2)
-		option.item_selected.emit(2)
-		check(app.level=="hard" and record.text.contains("300"),"R5 difficulty updates record")
-	app._start_game("G01")
+	check(card!=null and card.find_child("CardArt",true,false)!=null and card.accessibility_name.contains("RIVER RΛID") and card.accessibility_name.contains("GRÁTIS"),"R5 card identity/free art")
+	app.level="hard"
+	card.pressed.emit()
 	await process_frame
 	var view: Control=app.active_game
 	view.host.set_process(false)
+	check(view.difficulty=="normal" and view.best_score==200,"Arcade starts on normal regardless of previous selection")
 	check(view.overlay_kind=="intro" and view.host.session.state==Session.State.PAUSED and view.pause_button.disabled,"R5 tutorial paused")
 	check(view.overlay.get_global_rect().end.y<=view.fitted.rect.end.y+1.0,"R5 tutorial fits")
 	check(view.overlay.is_ancestor_of(root.gui_get_focus_owner()),"R5 modal focus")
@@ -615,18 +647,15 @@ func test_river_r5() -> void:
 	view.host.advance_game(1.0/60.0)
 	check(view.overlay_kind=="result" and view.river_result_new and view.best_score==400,"R5 true new record")
 	check(view.host.session.get_result().loss_cause=="fuel","R5 localized loss cause source")
-	check(app.storage.records.get("G01:hard:1")==400 and app.storage.records.get("G01:easy:1")==100,"R5 difficulty isolation")
+	check(app.storage.records.get("G01:normal:1")==400 and app.storage.records.get("G01:hard:1")==300 and app.storage.records.get("G01:easy:1")==100,"R5 difficulty isolation")
 	var previous: int=view.best_score
 	view._on_result({"score":900,"reason":"lost"})
 	check(view.best_score==previous,"R5 duplicate result ignored")
 	app.storage.load_data()
-	check(app.storage.records.get("G01:hard:1")==400,"R5 record reload")
+	check(app.storage.records.get("G01:normal:1")==400,"R5 record reload")
 	app.storage.prefs.language="en"
-	app._details("G01")
-	await process_frame
-	record=app.find_child("RiverBest",true,false)
-	check(record!=null and record.text=="Best: 400","R5 EN details")
-	app._start_game("G01")
+	app._catalog()
+	app.find_child("RiverCard",true,false).pressed.emit()
 	await process_frame
 	view=app.active_game
 	view.host.set_process(false)

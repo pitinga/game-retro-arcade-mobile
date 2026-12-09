@@ -23,8 +23,13 @@ func run() -> void:
 		root.size = dims
 		await process_frame
 		var tag := str(dims.x)+"x"+str(dims.y)
+		app.storage.prefs.language="pt"
 		app.call("_catalog")
 		await snap(tag+"-catalog")
+		app.storage.prefs.language="en"
+		app.call("_catalog")
+		await snap(tag+"-en-catalog")
+		app.storage.prefs.language="pt"
 		app.call("_details","G04")
 		await snap(tag+"-locked")
 		app.call("_upgrade")

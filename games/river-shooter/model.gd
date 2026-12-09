@@ -199,7 +199,7 @@ func _hit_events(old_distance: float,dt: float) -> Array[Dictionary]:
 			if span_hit.x>=0.0:
 				hits.append({"time":span_hit.x,"shot":i,"id":0,"kind":"bridge","point":start+delta*span_hit.x})
 		for o: Dictionary in objects:
-			if consumed.has(o.id) or absf(float(o.z)-start.y)>80.0:
+			if o.kind=="fuel" or consumed.has(o.id) or absf(float(o.z)-start.y)>80.0:
 				continue
 			var target_start:=enemy_pos(o,old_distance)
 			var target_end:=enemy_pos(o,distance)
@@ -251,7 +251,7 @@ func _resolve_world(old_player: Vector2,new_player: Vector2,old_distance: float,
 		if hit.x<0.0:
 			continue
 		if o.kind=="fuel":
-			fuel_intervals.append({"id":o.id,"start":hit.x,"end":hit.y})
+			fuel_intervals.append({"start":hit.x,"end":hit.y})
 		elif immune<=0.0:
 			collision_times[o.id]=hit.x
 	var destroyed_at: Dictionary={}
@@ -266,7 +266,7 @@ func _resolve_world(old_player: Vector2,new_player: Vector2,old_distance: float,
 			if not destroyed_at.has(id) and float(collision_times[id])<=event_time:
 				fatal_at=minf(fatal_at,float(collision_times[id]))
 		var until_time:=minf(event_time,fatal_at)
-		if not _advance_fuel(cursor,until_time,dt,fuel_intervals,destroyed_at):
+		if not _advance_fuel(cursor,until_time,dt,fuel_intervals):
 			return true
 		cursor=until_time
 		if event_time>=fatal_at:
@@ -295,17 +295,17 @@ func _resolve_world(old_player: Vector2,new_player: Vector2,old_distance: float,
 	for i in range(shots.size()-1,-1,-1):
 		if spent.has(i) or float(shots[i].pos.y)<0.0:
 			shots.remove_at(i)
-	return not _advance_fuel(cursor,minf(1.0,fatal_at),dt,fuel_intervals,destroyed_at) or fatal_at<=1.0
+	return not _advance_fuel(cursor,minf(1.0,fatal_at),dt,fuel_intervals) or fatal_at<=1.0
 
 # Disjoint generated stations permit a simple chronological fuel integral.
-func _advance_fuel(begin: float,end: float,dt: float,intervals: Array[Dictionary],destroyed_at: Dictionary) -> bool:
+func _advance_fuel(begin: float,end: float,dt: float,intervals: Array[Dictionary]) -> bool:
 	var drain:=fuel_drain()*dt
 	var cursor: float=begin
 	if energy<=0.0:
 		return false
 	for interval: Dictionary in intervals:
 		var start: float=maxf(cursor,float(interval.start))
-		var stop: float=minf(end,minf(float(interval.end),float(destroyed_at.get(interval.id,1.0))))
+		var stop: float=minf(end,float(interval.end))
 		if stop<=start:
 			continue
 		energy-=drain*(start-cursor)

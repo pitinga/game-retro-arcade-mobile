@@ -151,6 +151,35 @@ func run() -> void:
 	root.add_child(app)
 	await process_frame
 	check(app.page=="catalog" and app.back_action()=="exit","M1-001 catalog back")
+	for lang: String in ["pt","en"]:
+		app.storage.prefs.language=lang
+		app._catalog()
+		await process_frame
+		var grid: GridContainer=app.find_child("CatalogGrid",true,false)
+		check(grid!=null and grid.get_child_count()==10,"RV06-A ten catalog cards "+lang)
+		if grid!=null:
+			for item: Dictionary in Catalog.ITEMS:
+				var name_key: String="RiverCard" if item.id=="G01" else "CatalogCard"+item.id
+				var card: Button=grid.find_child(name_key,true,false)
+				check(card!=null and card.accessibility_name.contains(item.name),"RV06-A accessible title "+item.id)
+				if card!=null:
+					var access: Label=card.find_child("CardAccess",true,false)
+					check(access!=null and access.get_line_count()==1,"RV06-A single-line badge "+item.id+" "+lang)
+					var title: Label=card.find_child("CardTitle",true,false)
+					check(title.get_line_count()==1,"Single-line title "+item.id+" "+lang)
+					check(card.find_child("CardIcon",true,false)!=null and title.get_parent()==access.get_parent().get_parent(),"Icon, title and access share a row "+item.id)
+					var art: TextureRect=card.find_child("CardArt",true,false)
+					check(art!=null and art.texture!=null and art.mouse_filter==Control.MOUSE_FILTER_IGNORE,"RV06-A native illustration "+item.id)
+					check(card.custom_minimum_size.y>=52,"RV06-A touch target "+item.id)
+		check(root.gui_get_focus_owner()!=null and root.gui_get_focus_owner().name=="CatalogSettings","RV06-A initial focus "+lang)
+		var river: Button=app.find_child("RiverCard",true,false)
+		if river!=null:
+			river.pressed.emit()
+			await process_frame
+			check(app.page=="game" and app.selected=="G01" and app.active_game!=null,"Direct G01 launch "+lang)
+			app.active_game.exit_requested.emit()
+			check(app.page=="catalog","Game exit returns to catalog "+lang)
+	app.storage.prefs.language="pt"
 	app._details("G04")
 	check(app.page=="details" and not app.commerce.can_access("G04"),"R01 locked details")
 	app._settings()

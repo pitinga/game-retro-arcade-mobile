@@ -172,6 +172,8 @@ func _layout() -> void:
 	var logical_w: float=640 if landscape else 360
 	pause_button.position=rect.position+Vector2(logical_w-64,8)*scale
 	pause_button.size=Vector2(56,48)*scale
+	if game_id=="G01":
+		pause_button.add_theme_font_size_override("font_size",maxi(14,roundi(24.0*scale)))
 	if game_id=="G01" and river_hud.size()==4:
 		var positions: Array[Vector2]=[Vector2(10,6),Vector2(105,6),Vector2(194,6),Vector2(194,44)]
 		for i in range(4):
@@ -282,7 +284,7 @@ func _river_tutorial() -> void:
 		t("↔ Arraste para os lados para pilotar.","↔ Drag sideways to steer."),
 		t("↑ Acelere   ↓ Freie","↑ Speed up   ↓ Brake"),
 		t("Mantenha um dedo no rio para atirar.","Hold one finger on the river to fire."),
-		t("FUEL: alinhe, freie e solte o dedo para abastecer sem destruir o posto.","FUEL: align, brake and release to refuel without destroying the station."),
+		t("FUEL: freie sobre o posto para abastecer por mais tempo. Pode continuar atirando.","FUEL: brake over a station to refuel longer. You can keep firing."),
 		t("Destrua as pontes. Evite margens e inimigos.","Destroy bridges. Avoid banks and enemies.")
 	],[[t("Jogar","Play"),_resume],[t("Catálogo","Catalogue"),func(): exit_requested.emit()]],true)
 
@@ -387,7 +389,7 @@ func _on_result(result: Dictionary) -> void:
 		match str(result.get("loss_cause","collision")):
 			"fuel": cause=t("Combustível esgotado","Out of fuel")
 			"bridge": cause=t("Ponte não destruída","Bridge not destroyed")
-		var lines: Array=[cause,t("Setor: %d · %s","Sector: %d · %s")%[int(result.get("progress",1)),RiverUI.difficulty_name(difficulty,language=="pt")],t("Recorde: %d","Best: %d")%best_score]
+		var lines: Array=[cause,t("Setor: %d","Sector: %d")%int(result.get("progress",1)),t("Recorde: %d","Best: %d")%best_score]
 		if not saved:
 			lines.append(t("Não foi possível salvar o recorde.","Could not save the record."))
 		var heading: String=t("NOVO RECORDE!","NEW BEST!") if river_result_new else t("Fim de jogo","Game over")
