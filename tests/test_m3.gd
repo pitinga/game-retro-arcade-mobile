@@ -502,6 +502,21 @@ func test_river_premium() -> void:
 	check(Premium.FRAMES.fuel.size*2==River.FUEL_HALF*2,"R4 FUEL art bounds match collision")
 	check(Premium.Water.get_size()==Vector2(512,512),"RV02 large seamless water tile dimensions")
 	check(Premium.WATER_TILE==512.0,"RV02 water scroll period matches texture")
+	# Material must remain opaque and have a visible, bounded blue value ramp.
+	var water_pixels: Image=Premium.Water.get_image()
+	check(water_pixels!=null and not water_pixels.is_empty(),"RV02 readable water source")
+	if water_pixels!=null and not water_pixels.is_empty():
+		var dark_blue: float=1.0
+		var light_blue: float=0.0
+		var opaque_blue: bool=true
+		for py in range(0,512,7):
+			for px in range(0,512,7):
+				var sample: Color=water_pixels.get_pixel(px,py)
+				opaque_blue=opaque_blue and sample.a>0.99 and sample.b>sample.g and sample.g>sample.r
+				dark_blue=minf(dark_blue,sample.b)
+				light_blue=maxf(light_blue,sample.b)
+		check(opaque_blue and light_blue-dark_blue>=0.12,"RV02 opaque blue water material ramp")
+
 	check(Premium.AIRCRAFT_EXTENT==Vector2(32,32),"RV02 bounded decorative aircraft extent")
 	# Source alpha/gutters and target-specific palette checks at native atlas density.
 	var pixels: Image=atlas.get_image()

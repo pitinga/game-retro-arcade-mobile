@@ -72,20 +72,24 @@ func _land(c: CanvasItem,m: RefCounted) -> void:
 	right.append(Vector2(360,640))
 	c.draw_colored_polygon(left,LAND)
 	c.draw_colored_polygon(right,LAND)
-	# A varying sunlit material band follows the bank, never displacing its edge.
-	# Both ribbons are entirely on the land side of the sampled corridor.
+	# Nested material ramps share the exact corridor edge. All offsets point inland.
+	# Broad shaded grass, irregular mid-tone grass and sunlit near-bank material
+	# are separate layers, so wide banks no longer read as one flat polygon.
 	for side: int in [-1,1]:
 		var bank_edge: PackedVector2Array=edge_left if side<0 else edge_right
-		var outer:=PackedVector2Array()
-		for i in range(bank_edge.size()):
-			var p: Vector2=bank_edge[i]
-			var z: float=m.distance+River.Y-(p.y-64.0)
-			var width: float=10.0+3.0*sin(z*0.043)+2.0*sin(z*0.097)
-			outer.append(Vector2(clampf(p.x+side*width,0.0,360.0),p.y))
-		outer.reverse()
-		var ribbon:=bank_edge.duplicate()
-		ribbon.append_array(outer)
-		c.draw_colored_polygon(ribbon,Color("#78a43d"))
+		for band: int in [0,1,2]:
+			var outer:=PackedVector2Array()
+			for i in range(bank_edge.size()):
+				var p: Vector2=bank_edge[i]
+				var z: float=m.distance+River.Y-(p.y-64.0)
+				var variation: float=sin(z*0.043+side)*3.0+sin(z*0.097)*2.0
+				var width: float=28.0+variation*1.8 if band==0 else (16.0+variation if band==1 else 8.0+variation*0.5)
+				outer.append(Vector2(clampf(p.x+side*width,0.0,360.0),p.y))
+			outer.reverse()
+			var ribbon:=bank_edge.duplicate()
+			ribbon.append_array(outer)
+			var shade: Color=Color("#527e37") if band==0 else (Color("#68943b") if band==1 else Color("#8aaa43"))
+			c.draw_colored_polygon(ribbon,shade)
 	# Sparse authored material patches fill only wider terrestrial areas.
 	var patch_first:=floori((m.distance+River.Y-River.H)/28.0)
 	for k in range(patch_first,patch_first+23):
