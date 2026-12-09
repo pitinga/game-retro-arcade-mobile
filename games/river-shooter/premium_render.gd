@@ -13,12 +13,12 @@ const FRAMES: Dictionary={
 	"shot":Rect2(54,64,4,5),"thrust":Rect2(60,64,4,8)}
 const DIGITS: Array[String]=["111101101101111","010110010010111","111001111100111","111001111001111","101101111001001","111100111001111","111100111101111","111001010010010","111101111101111","111101111001111"]
 const SAND:=Color("#d6b657")
-const LAND:=Color("#4c803d")
+const LAND:=Color("#416f36")
 const LIGHT:=Color("#92b45e")
 const DARK:=Color("#355c39")
 const INK:=Color("#0c1823")
 const GOLD:=Color("#ffe24b")
-const WATER_TILE:=128.0
+const WATER_TILE:=512.0
 const AIRCRAFT_EXTENT:=Vector2(32,32)
 const WHITE:=Color("#f4f5ed")
 
@@ -71,6 +71,20 @@ func _land(c: CanvasItem,m: RefCounted) -> void:
 	right.append(Vector2(360,640))
 	c.draw_colored_polygon(left,LAND)
 	c.draw_colored_polygon(right,LAND)
+	# A varying sunlit material band follows the bank, never displacing its edge.
+	# Both ribbons are entirely on the land side of the sampled corridor.
+	for side: int in [-1,1]:
+		var bank_edge: PackedVector2Array=edge_left if side<0 else edge_right
+		var outer:=PackedVector2Array()
+		for i in range(bank_edge.size()):
+			var p: Vector2=bank_edge[i]
+			var z: float=m.distance+River.Y-(p.y-64.0)
+			var width: float=10.0+3.0*sin(z*0.043)+2.0*sin(z*0.097)
+			outer.append(Vector2(clampf(p.x+side*width,0.0,360.0),p.y))
+		outer.reverse()
+		var ribbon:=bank_edge.duplicate()
+		ribbon.append_array(outer)
+		c.draw_colored_polygon(ribbon,Color("#608b38"))
 	# Stable world-space material clusters: move with the terrain, not the screen grid.
 	var material_first:=floori((m.distance+River.Y-River.H)/12.0)
 	for k in range(material_first,material_first+50):
@@ -88,8 +102,8 @@ func _land(c: CanvasItem,m: RefCounted) -> void:
 				var sample: Vector2=m.corridor(z+dz)
 				fits=fits and (x+3.0<sample.x-sample.y/2.0 if side<0 else x-3.0>sample.x+sample.y/2.0)
 			if fits and x>=3.0 and x<=357.0:
-				c.draw_rect(Rect2(x-2.0,sy-1.0,4,2),Color("#729b3e") if posmod(k,3)==0 else Color("#3d7137"))
-				c.draw_rect(Rect2(x-2.0,sy,2,1),Color("#adc65a") if posmod(k,3)==0 else Color("#355e36"))
+				c.draw_rect(Rect2(x-2.0,sy-1.0,4,2),Color("#91b74b") if posmod(k,3)==0 else Color("#345c31"))
+				c.draw_rect(Rect2(x-2.0,sy,2,1),Color("#c1d86d") if posmod(k,3)==0 else Color("#294e30"))
 	# A narrow shoreline inside each bank leaves navigable water visually intact.
 	var shore_left:=PackedVector2Array()
 	var shore_right:=PackedVector2Array()
@@ -100,10 +114,12 @@ func _land(c: CanvasItem,m: RefCounted) -> void:
 	var inner_left:=PackedVector2Array()
 	var inner_right:=PackedVector2Array()
 	for i in range(edge_left.size()):
-		inner_left.append(edge_left[i]-Vector2(5,0))
-		inner_right.append(edge_right[i]+Vector2(5,0))
-	c.draw_polyline(inner_left,Color("#91aa47"),3)
-	c.draw_polyline(inner_right,Color("#91aa47"),3)
+		var z: float=m.distance+River.Y-(edge_left[i].y-64.0)
+		var offset: float=5.5+sin(z*0.13)*1.4
+		inner_left.append(edge_left[i]-Vector2(offset,0))
+		inner_right.append(edge_right[i]+Vector2(offset,0))
+	c.draw_polyline(inner_left,Color("#a0b94c"),3)
+	c.draw_polyline(inner_right,Color("#a0b94c"),3)
 	c.draw_polyline(shore_left,SAND,3)
 	c.draw_polyline(shore_right,SAND,3)
 	c.draw_polyline(edge_left,Color("#f2d77b"),1)
@@ -171,7 +187,7 @@ func _road(c: CanvasItem,m: RefCounted,world: Rect2,is_span: bool) -> void:
 	var r:=full.intersection(FIELD)
 	if not r.has_area():
 		return
-	c.draw_rect(r,Color("#657985") if is_span else Color("#626a6f"))
+	c.draw_rect(r,Color("#83939b") if is_span else Color("#626a6f"))
 	for dy: float in [0.0,20.0]:
 		var edge:=Rect2(full.position+Vector2(0,dy),Vector2(full.size.x,4)).intersection(FIELD)
 		if edge.has_area():
@@ -182,19 +198,24 @@ func _road(c: CanvasItem,m: RefCounted,world: Rect2,is_span: bool) -> void:
 		if mark.has_area():
 			c.draw_rect(mark,Color("#f4ca54"))
 	if is_span:
+		# Highlight and shadow define the steel deck thickness within the span.
+		for dy: float in [2.0,19.0]:
+			var bevel:=Rect2(full.position+Vector2(0,dy),Vector2(full.size.x,2.0)).intersection(r)
+			if bevel.has_area():
+				c.draw_rect(bevel,Color("#e1e6df") if dy<10.0 else Color("#364b55"))
 		# Steel deck material and diagonal truss bays, clipped to the existing span.
 		for px in range(ceili(full.position.x)+3,floori(full.end.x)-10,12):
 			var bay:=Rect2(float(px),full.position.y+7,10,2).intersection(r)
 			if bay.has_area():
-				c.draw_rect(bay,Color("#738b90"))
+				c.draw_rect(bay,Color("#a6b9bd"))
 			var lower:=Rect2(float(px)+4,full.position.y+15,6,2).intersection(r)
 			if lower.has_area():
-				c.draw_rect(lower,Color("#526a73"))
+				c.draw_rect(lower,Color("#50636d"))
 		# Distinct steel deck and transverse joints; no change to land road pixels.
 		for dy: float in [4.0,18.0]:
 			var rail:=Rect2(full.position+Vector2(0,dy),Vector2(full.size.x,2)).intersection(r)
 			if rail.has_area():
-				c.draw_rect(rail,Color("#82949a"))
+				c.draw_rect(rail,Color("#afbdc0"))
 		for px in range(ceili(full.position.x)+12,floori(full.end.x),24):
 			var joint:=Rect2(Vector2(px,full.position.y+6),Vector2(1,12)).intersection(r)
 			if joint.has_area():
@@ -203,7 +224,7 @@ func _road(c: CanvasItem,m: RefCounted,world: Rect2,is_span: bool) -> void:
 			for dy: float in [1.0,21.0]:
 				var bolt:=Rect2(float(px),full.position.y+dy,2,2).intersection(r)
 				if bolt.has_area():
-					c.draw_rect(bolt,Color("#d4dfd4"))
+					c.draw_rect(bolt,Color("#f2f2db"))
 
 func _abutment(c: CanvasItem,m: RefCounted,road: Rect2,side: int) -> void:
 	# Foundation is terrestrial and independent of bridge damage.
@@ -238,8 +259,8 @@ func _fuel_ripples(c: CanvasItem,m: RefCounted) -> void:
 		for side: int in [-1,1]:
 			for ring: int in [0,1]:
 				var x: float=p.x+side*(20.0+ring*4.0)
-				var points:=PackedVector2Array([Vector2(x-side*4.0,p.y-20),Vector2(x,p.y-10),Vector2(x,p.y+10),Vector2(x-side*4.0,p.y+20)])
-				c.draw_polyline(points,Color(0.20,0.70,0.93,0.47 if ring==0 else 0.26),1)
+				var points:=PackedVector2Array([Vector2(x-side*6.0,p.y-27),Vector2(x-side*2.0,p.y-19),Vector2(x,p.y-8),Vector2(x,p.y+8),Vector2(x-side*2.0,p.y+19),Vector2(x-side*6.0,p.y+27)])
+				c.draw_polyline(points,Color(0.28,0.79,0.98,0.63 if ring==0 else 0.36),1)
 
 func draw(c: CanvasItem,m: RefCounted,reduced: bool,fx: Array[Dictionary],portuguese: bool,refueling: bool) -> void:
 	# Tile is anchored to world distance, not elapsed real time; pause is static.
