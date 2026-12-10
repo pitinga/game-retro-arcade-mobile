@@ -134,7 +134,10 @@ jobs:
           mkdir -p build/screenshots
           timeout 90s xvfb-run -a -s "-screen 0 1600x1200x24" godot --path . --script res://tests/capture_shell.gd
           timeout 90s xvfb-run -a -s "-screen 0 1600x1200x24" godot --path . --script res://tests/capture_m2.gd
-          timeout 90s xvfb-run -a -s "-screen 0 1600x1200x24" godot --path . --script res://tests/capture_m3.gd
+          set -o pipefail
+          timeout 120s xvfb-run -a -s "-screen 0 1600x1200x24" godot --path . --script res://tests/capture_m3.gd 2>&1 | tee /tmp/rv07-render.log
+          test "$(grep -c '^RV07 XVFB batch=' /tmp/rv07-render.log)" -eq 3
+          if grep -E 'SCRIPT ERROR|Parse Error' /tmp/rv07-render.log; then exit 1; fi
           timeout 90s xvfb-run -a -s "-screen 0 1600x1200x24" godot --path . --script res://tests/capture_m4.gd
           timeout 90s xvfb-run -a -s "-screen 0 1600x1200x24" godot --path . --script res://tests/capture_m5.gd
           timeout 90s xvfb-run -a -s "-screen 0 1600x1200x24" godot --path . --script res://tests/capture_m6.gd
@@ -142,6 +145,24 @@ jobs:
           test "$(find build/screenshots -name 'G*-*.png' | wc -l)" -eq 81
           test "$(find build/screenshots -name '*.png' | wc -l)" -eq 96
           echo 'Validated 96 screenshot files; use Capture game screenshots for persistent visual evidence.'
+
+      - name: Verify approved RV visual archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          for stage in RV02 RV03 RV04 RV05 RV06-B; do
+            target="docs/visual-targets/G01/$stage"
+            (cd "$target" && sha256sum --strict --check SHA256SUMS)
+          done
+          test "$(sha256sum docs/visual-targets/G01/R1/R1-Proposta-Visual-Unica-Corrigida.png | cut -d' ' -f1)" = 9aa26798f31d0b6660aeed92d8b215d9611cdab618ecd753af62d4b7c0077467
+
+      - name: RV07 native UI regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 240s xvfb-run -a -s '-screen 0 1600x2200x24' godot --path . --script res://tests/capture_rv06b.gd 2>&1 | tee /tmp/rv07-ui.log
+          grep -Fx 'RV06-B native UI fixtures: 66/66' /tmp/rv07-ui.log
+          if grep -E 'SCRIPT ERROR|Parse Error' /tmp/rv07-ui.log; then exit 1; fi
 
       - name: Configurar exportador Android do Godot
         shell: bash

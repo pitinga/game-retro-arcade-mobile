@@ -229,3 +229,7 @@ Owner asked for direct comparison against approved R1. Retrieved and visually in
 
 ## RV06-B owner acceptance and archive
 Owner approved the HUD-only low-fuel candidate. Runtime 57cea46, evidence 91b22345b1da1639c8b9bc399fe2cc43b62bfec8, visual CI 48460788750 and M6 48460796297 passed. [66 original captures and manifest](visual-targets/G01/RV06-B/README.md) moved without changing Git blobs; archive read-back and final integration CI required. Owner-authorized visual-first tutorial and HUD/audio-only low fuel supersede incidental R1 text/banner. No independent artistic score or physical Android verification asserted. Weighted acceptance 85% after archive verification; RV07 next after PR #29 integration.
+
+
+## RV07 baseline instrumentation
+RV06-B integrated via PR #29 at 7698306; final CI 48462109075 passed; 67/67 original Git object identifiers verified. RV07 starts from 413fb05db56d9ec5039772866d37b85ecbf1efe0. Adds three warmed desktop redraw batches, approved archive SHA-256 checks and 66-state native UI regression; see [protocol](RV07-PROFILING.md). No production optimization without measured evidence, no device or owner acceptance yet. Approved progress 85%.

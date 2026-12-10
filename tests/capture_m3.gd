@@ -142,16 +142,31 @@ func run() -> void:
 				if not await snap("G01-360x640-fixture-island-low"):
 					quit(1)
 					return
-				# Xvfb renderer evidence; never report this as Android hardware FPS.
-				var started:=Time.get_ticks_usec()
-				var max_calls: float=0.0
-				for frame in range(60):
-					if id=="G01":
-						view._sync_river_hud()
+				# Desktop software-render telemetry, not a device FPS claim.
+				# Same frozen seed/scene; warm up, then sample three batches.
+				for warmup in range(30):
+					view._sync_river_hud()
 					view.queue_redraw()
 					await RenderingServer.frame_post_draw
-					max_calls=maxf(max_calls,Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
-				print("R4 XVFB 60 frames elapsed ms=",float(Time.get_ticks_usec()-started)/1000.0," peak draw calls=",max_calls)
+				for batch in range(3):
+					var samples:=PackedFloat64Array()
+					var peak_calls: float=0.0
+					var peak_static: float=0.0
+					var peak_video: float=0.0
+					for frame in range(120):
+						var started:=Time.get_ticks_usec()
+						view._sync_river_hud()
+						view.queue_redraw()
+						await RenderingServer.frame_post_draw
+						samples.append(float(Time.get_ticks_usec()-started)/1000.0)
+						peak_calls=maxf(peak_calls,Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+						peak_static=maxf(peak_static,Performance.get_monitor(Performance.MEMORY_STATIC))
+						peak_video=maxf(peak_video,Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED))
+					samples.sort()
+					var mean: float=0.0
+					for sample: float in samples:
+						mean+=sample/float(samples.size())
+					print("RV07 XVFB batch=%d samples=%d mean_ms=%.3f p95_ms=%.3f p99_ms=%.3f max_ms=%.3f peak_calls=%.0f static_bytes=%.0f video_bytes=%.0f"%[batch+1,samples.size(),mean,samples[113],samples[118],samples[119],peak_calls,peak_static,peak_video])
 				root.size=Vector2i(411,890)
 				await process_frame
 				for item: Dictionary in m.objects:
