@@ -264,9 +264,7 @@ func _river_menu(title: String,lines: Array,actions: Array,art: bool=false,highl
 	var panel:=RiverUI.reference_panel(overlay,overlay_kind)
 	if art:
 		RiverUI.reference_heading(panel,title,28)
-		RiverUI.reference_tutorial(panel,t("Arraste para cima\n(acelerar)","Drag up\n(accelerate)"),t("Arraste à esquerda\n(mover)","Drag left\n(move)"),t("Arraste à direita\n(mover)","Drag right\n(move)"),t("Arraste para baixo\n(frear)","Drag down\n(brake)"),t("Dedo na tela = ATIRAR","Finger on screen = FIRE"))
-		for i in range(3,lines.size()):
-			RiverUI.label(panel,lines[i],13,RiverUI.TEXT,true)
+		RiverUI.reference_tutorial(panel,t("Arraste para os lados para mover, para cima para acelerar e para baixo para frear. Mantenha o dedo no rio para atirar. Freie sobre o posto para abastecer, mesmo atirando. Destrua pontes e evite margens e inimigos.","Drag sideways to steer, up to accelerate and down to brake. Hold your finger on the river to fire. Brake over a station to refuel, even while firing. Destroy bridges and avoid banks and enemies."))
 	elif overlay_kind=="result":
 		RiverUI.reference_result(panel,title,highlight,river_result_new)
 		for line: String in lines:

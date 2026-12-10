@@ -261,32 +261,16 @@ static func reference_heading(parent: Control,value: String,sz: int,color: Color
 	node.name="RiverMenuHeading"
 	return node
 
-static func reference_caption(parent: Control,value: String,position: Vector2,extent: Vector2,sz: int=13) -> Label:
-	var node:=label(parent,value,sz,Color.WHITE,true)
-	node.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
-	node.position=position
-	node.size=extent
-	return node
-
-static func reference_tutorial(parent: Control,up: String,left: String,right: String,down: String,fire: String) -> void:
-	var stage:=Control.new()
-	stage.custom_minimum_size=Vector2(284,196)
-	stage.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	parent.add_child(stage)
+static func reference_tutorial(parent: Control,description: String) -> void:
 	var art:=TextureRect.new()
 	art.name="RiverMenuArt"
 	art.texture=TutorialArt
 	art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art.custom_minimum_size=Vector2(284,196)
 	art.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	stage.add_child(art)
-	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	reference_caption(stage,up,Vector2(72,0),Vector2(140,52))
-	reference_caption(stage,left,Vector2(0,94),Vector2(96,60),12)
-	reference_caption(stage,right,Vector2(188,94),Vector2(96,60),12)
-	reference_caption(stage,down,Vector2(86,143),Vector2(112,53))
-	var fire_label:=label(parent,fire,15,Color("#fff125"),true)
-	fire_label.name="RiverFireInstruction"
+	art.accessibility_name=description
+	parent.add_child(art)
 
 static func reference_result(parent: Control,value: String,highlight: String,record: bool) -> void:
 	var art:=menu_art(parent,"record" if record else "defeat")

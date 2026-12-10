@@ -23,6 +23,9 @@ func validate_ui(view: Control) -> bool:
 		var art: TextureRect=view.overlay.find_child("RiverMenuArt",true,false) as TextureRect
 		if view.overlay_kind in ["intro","result"] and (art==null or art.texture==null or not inside(fit,art.get_global_rect())):
 			return false
+		if view.overlay_kind=="intro" and (art.accessibility_name.is_empty() or view.overlay.find_children("*","Label",true,false).size()!=1):
+			push_error("Tutorial must use visual instructions with an accessible description")
+			return false
 		if view.river_warning.visible:
 			return false
 		if view.overlay_kind=="result":
