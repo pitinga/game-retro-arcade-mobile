@@ -1,5 +1,13 @@
 extends SceneTree
-const View=preload("res://app/game_view.gd")
+class ProfileView extends "res://app/game_view.gd":
+	var measure_draw: bool=false
+	var draw_samples:=PackedFloat64Array()
+	func _draw() -> void:
+		var started:=Time.get_ticks_usec()
+		super._draw()
+		if measure_draw:
+			draw_samples.append(float(Time.get_ticks_usec()-started)/1000.0)
+
 func _initialize() -> void:
 	call_deferred("run")
 func snap(name: String) -> bool:
@@ -20,7 +28,7 @@ func run() -> void:
 	for id: String in ["G01","G02"]:
 		for dims: Vector2i in ([Vector2i(360,640),Vector2i(360,800)] if id in ["G01","G02"] else [Vector2i(640,360),Vector2i(800,360)]):
 			root.size=dims
-			var view:=View.new()
+			var view:=ProfileView.new()
 			view.configure(id,"normal","pt",{},42)
 			root.add_child(view)
 			view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -142,6 +150,16 @@ func run() -> void:
 				if not await snap("G01-360x640-fixture-island-low"):
 					quit(1)
 					return
+				view.set_process(false)
+				if "--rv07-uncapped" in OS.get_cmdline_user_args():
+					Engine.max_fps=0
+					OS.low_processor_usage_mode=false
+					DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+				print("RV07 settings max_fps=",Engine.max_fps," vsync=",DisplayServer.window_get_vsync_mode()," low_processor=",OS.low_processor_usage_mode)
+				var hud_started:=Time.get_ticks_usec()
+				for repetition in range(20000):
+					view._sync_river_hud()
+				print("RV07 HUD 20000 unchanged calls ms=",float(Time.get_ticks_usec()-hud_started)/1000.0)
 				# Desktop software-render telemetry, not a device FPS claim.
 				# Same frozen seed/scene; warm up, then sample three batches.
 				for warmup in range(30):
@@ -149,6 +167,8 @@ func run() -> void:
 					view.queue_redraw()
 					await RenderingServer.frame_post_draw
 				for batch in range(3):
+					view.draw_samples.clear()
+					view.measure_draw=true
 					var samples:=PackedFloat64Array()
 					var peak_calls: float=0.0
 					var peak_static: float=0.0
@@ -162,6 +182,16 @@ func run() -> void:
 						peak_calls=maxf(peak_calls,Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 						peak_static=maxf(peak_static,Performance.get_monitor(Performance.MEMORY_STATIC))
 						peak_video=maxf(peak_video,Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED))
+					view.measure_draw=false
+					view.draw_samples.sort()
+					if view.draw_samples.size()!=120:
+						push_error("RV07 expected 120 actual draw callbacks, got "+str(view.draw_samples.size()))
+						quit(1)
+						return
+					var cpu_mean: float=0.0
+					for sample: float in view.draw_samples:
+						cpu_mean+=sample/120.0
+					print("RV07 CPU draw batch=%d mean_ms=%.3f p95_ms=%.3f p99_ms=%.3f"%[batch+1,cpu_mean,view.draw_samples[113],view.draw_samples[118]])
 					samples.sort()
 					var mean: float=0.0
 					for sample: float in samples:

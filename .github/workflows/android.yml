@@ -155,33 +155,47 @@ jobs:
           baseline_dir="$RUNNER_TEMP/rv07-baseline"
           git worktree add --detach "$baseline_dir" "$baseline"
           trap 'git worktree remove --force "$baseline_dir"' EXIT
-          mkdir -p "$baseline_dir/build/screenshots" "$RUNNER_TEMP/rv07-candidate"
+          mkdir -p "$baseline_dir/build/screenshots"
+          cp tests/capture_m3.gd tests/capture_rv06b.gd "$baseline_dir/tests/"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-pil
           timeout 90s godot --headless --path "$baseline_dir" --editor --import --quit 2>&1 | tee /tmp/rv07-base-import.log
           if grep -E 'SCRIPT ERROR|Parse Error|Compilation failed' /tmp/rv07-base-import.log; then exit 1; fi
           for variant in baseline candidate; do
             path="$PWD"
             if [ "$variant" = baseline ]; then path="$baseline_dir"; fi
-            timeout 120s xvfb-run -a -s '-screen 0 1600x1200x24' godot --disable-vsync --max-fps 0 --path "$path" --script res://tests/capture_m3.gd 2>&1 | tee "/tmp/rv07-$variant.log"
+            timeout 120s xvfb-run -a -s '-screen 0 1600x1200x24' godot --disable-vsync --max-fps 0 --path "$path" --script res://tests/capture_m3.gd -- --rv07-uncapped 2>&1 | tee "/tmp/rv07-$variant.log"
             test "$(grep -c '^RV07 XVFB batch=' "/tmp/rv07-$variant.log")" -eq 3
             if grep -E 'SCRIPT ERROR|Parse Error' "/tmp/rv07-$variant.log"; then exit 1; fi
             timeout 240s xvfb-run -a -s '-screen 0 1600x2200x24' godot --path "$path" --script res://tests/capture_rv06b.gd 2>&1 | tee "/tmp/rv07-ui-$variant.log"
             grep -Fx 'RV06-B native UI fixtures: 66/66' "/tmp/rv07-ui-$variant.log"
             if grep -E 'SCRIPT ERROR|Parse Error' "/tmp/rv07-ui-$variant.log"; then exit 1; fi
           done
-          python3 - "$baseline_dir" "$PWD" <<'PY'
-          import hashlib, pathlib, sys
+          /usr/bin/python3 - "$baseline_dir" "$PWD" <<'PY'
+          import pathlib, sys
+          from PIL import Image, ImageChops
           base, candidate = map(pathlib.Path, sys.argv[1:])
-          # The native UI fixtures freeze presentation for terminal and HUD states.
-          # Compare encoded PNG bytes; differences require visual inspection.
           a = {p.name: p for p in (base/'build/rv06b-review').glob('*.png')}
           b = {p.name: p for p in (candidate/'build/rv06b-review').glob('*.png')}
           assert len(a) == len(b) == 66 and a.keys() == b.keys()
-          # PNG output is deterministic in the same pinned engine/environment.
-          changed = [name for name in sorted(a) if hashlib.sha256(a[name].read_bytes()).digest() != hashlib.sha256(b[name].read_bytes()).digest()]
-          print('RV07 paired UI PNGs: %d/66 exact byte matches' % (66-len(changed)))
+          changed = []
+          for name in sorted(a):
+              with Image.open(a[name]) as left, Image.open(b[name]) as right:
+                  left, right = left.convert('RGBA'), right.convert('RGBA')
+                  assert left.size == right.size, name
+                  diff = ImageChops.difference(left, right)
+                  bands = diff.split()
+                  mask = bands[0].point(lambda x: 255 if x else 0)
+                  for band in bands[1:]:
+                      mask = ImageChops.lighter(mask, band.point(lambda x: 255 if x else 0))
+                  count = mask.histogram()[255]
+                  if count:
+                      changed.append(name)
+                      print(f'RV07 pixel diff {name}: {count}/{left.width*left.height} bbox={mask.getbbox()}')
+          print('RV07 paired UI pixels: %d/66 exact matches' % (66-len(changed)))
           if changed:
-              print('RV07 changed UI PNGs (inspect before acceptance):', ', '.join(changed))
-          # Report differences for review rather than assume a byte difference is an art regression.
+              print('RV07 visual equivalence not established:', ', '.join(changed))
+              sys.exit(1)
           PY
 
       - name: Verify approved RV visual archives

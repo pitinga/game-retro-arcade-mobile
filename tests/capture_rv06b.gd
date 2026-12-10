@@ -62,6 +62,7 @@ func validate_ui(view: Control) -> bool:
 	return true
 
 func snap(tag: String,view: Control) -> bool:
+	view.set_process(false)
 	view._sync_river_hud()
 	view.queue_redraw()
 	await process_frame
@@ -84,6 +85,12 @@ func start() -> Control:
 	await process_frame
 	var view: Control=app.active_game
 	view.host.set_process(false)
+	view.set_process(false)
+	# Reset the actual session RNG/model after the normal application start.
+	view.host.session.rng.seed=42
+	view.model.create(view.host.session.rng,"normal")
+	view.river_presentation.fx.clear()
+	view.river_presentation.fuel_flash=0.0
 	return view
 
 func terminal(view: Control,score: int) -> void:
@@ -112,6 +119,7 @@ func run() -> void:
 			app.storage.prefs.language=lang
 			app.storage.prefs.music=false
 			app.storage.prefs.effects=false
+			app.storage.prefs.reduced_motion=false
 			app.storage.records={"G01:normal:1":1200}
 			var tag: String=str(dims.x)+"x"+str(dims.y)+"-"+lang+"-"
 			var view: Control=await start()
