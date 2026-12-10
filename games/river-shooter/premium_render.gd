@@ -3,6 +3,7 @@ extends RefCounted
 const Atlas=preload("res://assets/river-shooter/atlas.svg")
 const Water=preload("res://assets/river-shooter/water.svg")
 const WaterReflections=preload("res://assets/river-shooter/water-reflections.svg")
+const Effects=preload("res://assets/river-shooter/effects.svg")
 const Scenery=preload("res://assets/river-shooter/scenery.svg")
 const REFLECTION_TILE:=768.0
 const SCENERY_NAMES: Array[String]=["oak","pine","stone","grass","shrub","patch"]
@@ -283,6 +284,89 @@ func _fuel_ripples(c: CanvasItem,m: RefCounted) -> void:
 				var points:=PackedVector2Array([Vector2(x-side*6.0,p.y-27),Vector2(x-side*2.0,p.y-19),Vector2(x,p.y-8),Vector2(x,p.y+8),Vector2(x-side*2.0,p.y+19),Vector2(x-side*6.0,p.y+27)])
 				c.draw_polyline(points,Color(0.28,0.79,0.98,0.63 if ring==0 else 0.36),1)
 
+# Presentation-only frames; preserve approved gameplay sprites and pivots.
+static func bank_frame(vx: float,reduced: bool) -> String:
+	return "plane" if reduced or absf(vx)<30.0 else ("plane_left" if vx<0.0 else "plane_right")
+
+static func rotor_frame(elapsed: float,reduced: bool) -> int:
+	return 0 if reduced else posmod(floori(elapsed*12.0),3)
+
+static func effect_frame(phase: float,reduced: bool) -> int:
+	return 1 if reduced else mini(3,floori(clampf(phase,0.0,0.999)*4.0))
+
+func _burst(c: CanvasItem,frame: int,center: Vector2,extent: Vector2,clip: Rect2,alpha: float) -> void:
+	var dst:=Rect2((center-extent/2.0).round(),extent)
+	var visible:=dst.intersection(clip).intersection(FIELD)
+	if not visible.has_area():
+		return
+	var ratio:=Vector2(16,16)/extent
+	var src:=Rect2((Vector2(frame*18+1,1)+(visible.position-dst.position)*ratio)*2.0,visible.size*ratio*2.0)
+	c.draw_texture_rect_region(Effects,visible,src,Color(1,1,1,alpha))
+
+func _mark(c: CanvasItem,rect: Rect2,clip: Rect2,color: Color) -> void:
+	var visible:=rect.intersection(clip).intersection(FIELD)
+	if visible.has_area():
+		c.draw_rect(visible,color)
+
+func _wake(c: CanvasItem,p: Vector2,m: RefCounted) -> void:
+	# Small fading foam streaks, entirely within the water lane and below hull.
+	var phase: float=fposmod(m.elapsed*13.0,3.0)
+	for i: int in [0,1,2]:
+		var dy: float=18.0+i*4.0+phase
+		var z: float=m.distance+River.Y-(p.y+dy-64.0)
+		for side: int in [-1,1]:
+			var x: float=p.x+side*(5.0+i*2.0)
+			for lane: Vector2 in m.geometry.water_at(z):
+				if x-2.0>=lane.x and x+2.0<=lane.y:
+					_mark(c,Rect2(x-1.0,p.y+dy,3,1),FIELD,Color(0.55,0.80,0.89,0.43-i*0.11))
+					break
+
+func _feedback(c: CanvasItem,m: RefCounted,event: Dictionary,reduced: bool) -> void:
+	var p: Vector2=event.point
+	if not event.screen:
+		p.y=64.0+m.screen_y(p.y)
+	var phase: float=clampf(float(event.age)/maxf(0.001,float(event.duration)),0.0,0.999)
+	var frame: int=effect_frame(phase,reduced)
+	var alpha: float=0.72 if reduced else 0.94-phase*0.55
+	match str(event.kind):
+		"shot":
+			if not reduced:
+				_mark(c,Rect2(p.x-2.0,p.y-2.0,4,5),FIELD,Color(1.0,0.85,0.48,alpha))
+		"impact":
+			_burst(c,frame,p,Vector2.ONE*(20.0 if reduced else 20.0+phase*8.0),FIELD,alpha)
+		"death":
+			_burst(c,frame,p,Vector2.ONE*(24.0 if reduced else 26.0+phase*10.0),FIELD,alpha)
+		"bridge":
+			# Feedback may never paint on surviving land roads or abutments.
+			var span: Rect2=m.geometry.bridge_span()
+			var clip:=Rect2(span.position.x,64.0+m.screen_y(span.end.y),span.size.x,span.size.y).intersection(FIELD)
+			if not clip.has_area() or not m.bridge_destroyed:
+				return
+			if reduced:
+				_burst(c,frame,clip.get_center(),Vector2(20,20),clip,alpha)
+			else:
+				for i: int in [-1,0,1]:
+					var offset: float=float(i)*(16.0+phase*20.0)
+					var center:=Vector2(span.get_center().x+offset,p.y+float(i)*2.0)
+					_burst(c,frame,center,Vector2(24,24),clip,alpha)
+		"checkpoint":
+			# Discrete cyan side brackets, no screen flash, text or camera shake.
+			var reach: float=20.0 if reduced else 20.0+phase*8.0
+			for side: int in [-1,1]:
+				var x: float=p.x+side*reach
+				var tint:=Color(0.55,0.91,0.83,alpha)
+				_mark(c,Rect2(x-1.0,p.y-7.0,2,14),FIELD,tint)
+				_mark(c,Rect2(x-3.0,p.y-7.0,6,2),FIELD,tint)
+				_mark(c,Rect2(x-3.0,p.y+5.0,6,2),FIELD,tint)
+
+func _refuel_feedback(c: CanvasItem,plane: Vector2,elapsed: float) -> void:
+	var phase: float=fposmod(elapsed*2.0,1.0)
+	for side: int in [-1,1]:
+		var x: float=plane.x+side*(17.0+floorf(phase*3.0))
+		var y: float=plane.y-9.0+floorf(phase*7.0)
+		_mark(c,Rect2(x-1.0,y,2,10),FIELD,Color(0.45,0.91,0.76,0.50-phase*0.20))
+		_mark(c,Rect2(x-3.0,y+4.0,6,2),FIELD,Color(0.45,0.91,0.76,0.50-phase*0.20))
+
 func draw(c: CanvasItem,m: RefCounted,reduced: bool,fx: Array[Dictionary],portuguese: bool,refueling: bool) -> void:
 	# Tile is anchored to world distance, not elapsed real time; pause is static.
 	_water(c,m.distance)
@@ -306,19 +390,17 @@ func draw(c: CanvasItem,m: RefCounted,reduced: bool,fx: Array[Dictionary],portug
 			sprite(c,"fuel",p,half*2)
 		elif o.kind=="boat":
 			sprite(c,"boat",p,half*2)
-			if not reduced and p.y+23.0<640.0:
-				var wake_color:=Color(0.57,0.81,0.86,0.36)
-				c.draw_line(p+Vector2(-4,17),p+Vector2(-8,23),wake_color,1)
-				c.draw_line(p+Vector2(4,17),p+Vector2(8,23),wake_color,1)
+			if not reduced:
+				_wake(c,p,m)
 		elif o.kind=="helicopter":
-			var frame:=0 if reduced else posmod(floori(m.elapsed*12.0),3)
+			var frame: int=rotor_frame(m.elapsed,reduced)
 			sprite(c,"heli%d"%frame,p,half*2)
 		elif o.kind=="jet":
 			sprite(c,"jet" if float(o.side)>0.0 else "jet_left",p,half*2)
 	for shot: Dictionary in m.shots:
 		sprite(c,"shot",Vector2(shot.pos)+Vector2(0,64),Vector2(4,10))
 	var plane:=Vector2(m.x,River.Y+64)
-	var bank: String="plane" if reduced or absf(m.vx)<30.0 else ("plane_left" if m.vx<0.0 else "plane_right")
+	var bank: String=bank_frame(m.vx,reduced)
 	# Compact decorative 32x32 silhouette; collision model unchanged.
 	if not reduced:
 		var flame: float=12.0+floorf(fposmod(m.elapsed*24.0,3.0))*2.0
@@ -327,19 +409,10 @@ func draw(c: CanvasItem,m: RefCounted,reduced: bool,fx: Array[Dictionary],portug
 	sprite(c,bank,plane,AIRCRAFT_EXTENT)
 	if m.immune>0.0:
 		c.draw_arc(plane,18,0,TAU,24,Color("#a9d9d3"),1)
+	if refueling and not reduced:
+		_refuel_feedback(c,plane,m.elapsed)
 	for event: Dictionary in fx:
-		var p: Vector2=event.point
-		if not event.screen:
-			p.y=64+m.screen_y(p.y)
-		var phase: float=clampf(float(event.age)/float(event.duration),0.0,0.999)
-		var frame:=0 if reduced else floori(phase*3.0)
-		var extent: float=24.0 if reduced else (32.0 if event.kind=="bridge" else 24.0)
-		sprite(c,"blast%d"%frame,p,Vector2.ONE*extent,FIELD,Color(1,1,1,1.0-phase*0.55))
-	# Bridge flash is decorative and centered on the removed span, never opaque.
-	if m.bridge_destroyed and m.bridge_effect>0.0 and fx.is_empty() and not reduced:
-		var center: Vector2=m.bridge_center()
-		var p:=Vector2(center.x,64+m.screen_y(center.y))
-		sprite(c,"blast1",p,Vector2(24,24),FIELD,Color(1,1,1,0.6))
+		_feedback(c,m,event,reduced)
 	_hud(c,m,portuguese,refueling)
 
 func _hud(c: CanvasItem,m: RefCounted,_pt: bool,refueling: bool) -> void:

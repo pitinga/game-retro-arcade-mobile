@@ -2,6 +2,9 @@ extends Node
 ## Presentation-only deterministic synthesized PCM, no third-party audio.
 ## Separate players bound polyphony and honor existing effects/music switches.
 const RATE: int=16000
+const MAX_FX: int=12
+const FX_DURATION: Dictionary={"shot":0.10,"impact":0.30,"bridge":0.48,"death":0.44,"checkpoint":0.55}
+const REDUCED_DURATION: float=0.22
 var enabled: bool=true
 var music_enabled: bool=true
 var reduced: bool=false
@@ -90,17 +93,20 @@ func suspend() -> void:
 	for player: AudioStreamPlayer in players.values():
 		player.stop()
 
+# One bounded visual queue; screen anchors survive sector/attempt resets.
 func on_event(kind: String,point: Vector2) -> void:
 	if not active:
 		return
-	if kind=="death":
+	if kind in ["death","checkpoint"]:
 		fx.clear()
-	if kind in ["impact","bridge","death"]:
-		if fx.size()>=12:
+	if FX_DURATION.has(kind) and not (reduced and kind=="shot"):
+		if fx.size()>=MAX_FX:
 			fx.pop_front()
-		fx.append({"kind":kind,"point":point,"screen":kind=="death","age":0.0,"duration":0.22 if reduced else 0.36})
-	if kind=="checkpoint":
-		fx.clear()
+		var screen: bool=kind in ["death","checkpoint"]
+		var anchor: Vector2=point
+		if kind=="checkpoint":
+			anchor=Vector2(point.x,64.0+0.78*576.0)
+		fx.append({"kind":kind,"point":anchor,"screen":screen,"age":0.0,"duration":REDUCED_DURATION if reduced else float(FX_DURATION[kind])})
 	if kind=="fuel":
 		fuel_flash=0.20
 		if fuel_cd<=0.0:

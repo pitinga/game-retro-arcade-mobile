@@ -5,7 +5,7 @@
 - Runtime source: [9040dae](https://github.com/pitinga/game-retro-arcade-mobile/commit/9040dae58ed8218141dca364bb35bb93ace56368).
 - Original [evidence fa5d64e](https://github.com/pitinga/game-retro-arcade-mobile/tree/fa5d64ef9365c6a6d3698e5f193373e051b538e7/docs/screenshots/review/rv04); [approved gallery checkpoint](https://github.com/pitinga/game-retro-arcade-mobile/blob/f3a87ae9ba1f7301105d1bee240c2b81c590341c/docs/screenshots/review/rv04/REVIEW.md).
 - Godot 4.7.2 / Xvfb; [native capture CI](https://github.com/pitinga/game-retro-arcade-mobile/actions/runs/48434876641), [runtime M1–M6 and ARM64 CI](https://github.com/pitinga/game-retro-arcade-mobile/actions/runs/48434885630).
-- All 20 original PNGs independently SHA-256 and dimension verified before archival; original Git blobs and manifest preserved without regeneration or recompression. Final archive read-back required.
+- All 20 original PNGs independently SHA-256 and dimension verified before archival; original Git blobs and manifest preserved without regeneration or recompression. Final archive read-back matched all 20 PNG blobs and manifest at 1a09942; PR #27 integrated at 5f66023 after CI 48437151398.
 - 26,970 safe-lane samples without failures; bridge outside-span tolerance differences 0 at both densities (inside 3336/30168 pixels); frozen-frame duplicate intentionally retained as test evidence. These are deterministic frames, not physical Android or exhaustive live routes.
 - Owner approval covers scenery fidelity; later effects, HUD, performance, independent review, legal and release gates remain separate.
 
