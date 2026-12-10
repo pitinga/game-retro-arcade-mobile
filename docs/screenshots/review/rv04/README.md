@@ -1,6 +1,3 @@
-# RV04 actual capture evidence
+# RV04 evidence moved
 
-- Source commit: 9040dae58ed8218141dca364bb35bb93ace56368
-- Run: https://github.com/pitinga/game-retro-arcade-mobile/actions/runs/48434876641
-- Godot 4.7.2, Xvfb; not Android QA.
-- Ten deterministic river, scroll-wrap, bridge and fork fixtures at 360x640 and 1080x1920. Generated sector geometry; enemy objects cleared for route sampling; not live-route playtests. Static repeat is a frozen-frame check. No visual acceptance implied.
+Owner approved 2026-12-09. [Canonical archive](../../../visual-targets/G01/RV04/README.md). [Immutable original evidence](https://github.com/pitinga/game-retro-arcade-mobile/tree/fa5d64ef9365c6a6d3698e5f193373e051b538e7/docs/screenshots/review/rv04). No duplicate binaries.

@@ -5,13 +5,14 @@ Current scope: exclusive G01 pilot. [Detailed R0–R7 roadmap](docs/RIVER-RAID-R
 | Work | Status |
 |---|---|
 | R0–R5 | Technically integrated |
-| R6 | Open; RV01, RV02, RV03 and RV06-A accepted, 52.5% weighted; art concept approved |
+| R6 | Open; RV01, RV02, RV03, RV04 and RV06-A accepted, 67.5% weighted; art concept approved |
 | RV02 archive | P0 transfer verified in PR #23; merged on main; original SHA-256 verified |
 | GAME-P0-01 | Implemented and locally tested on the candidate; Android QA pending |
 | RV06-A | Compact illustrated catalog and direct G01 session; owner fidelity approved |
 | RV02 slice | Complete; owner accepted 2026-12-09; 12/12 exact PNG hashes verified; PR #25 merged |
 | RV03 | Owner accepted 2026-12-09; 28 exact PNGs archived; PR #26 merged |
-| RV04–RV05 | RV04 runtime CI and 20 native captures passed; owner visual approval pending; RV05 pending |
+| RV04 | Owner accepted 2026-12-09; 20 exact PNGs archived; PR #27 integration pending |
+| RV05 | Next: animation and visual effects after PR #27 |
 | RV06-B | Pending; remaining HUD and menus |
 | RV07 | Pending; regression and device optimization |
 | RV08 | Pending; owner, focused independent Copilot, Android and legal gate |
@@ -88,3 +89,7 @@ Owner explicitly approved the consolidated [RV03 gallery](https://github.com/pit
 
 ## RV04 environment candidate — 2026-12-09
 RV03 accepted PR #26 merged at 919b3a4 after exact archive-head CI 48433153362 passed; main CI 48434132918, screenshots 48434132774 and cleanup 48434133320 passed. Branch feature/g01-rv04-environment starts from current main 87f89910fee39b15574bc9603fdfe2f2ac45a742 (only refreshed screenshots beyond merge). Implemented original 768px transparent reflection layer over approved 512px water, explicit source wrapping, world-distance anchoring (combined 1536u period); independent six-cell 192×80 scenery atlas (oak/pine/stone/grass/shrub/patch); inward-only shore ramps and consistent fork-island material, padded deterministic land-only decoration and road exclusion. RV03 aircraft/enemy/FUEL/bridge art, model, geometry, game RNG, roads/supports, HUD and rules unchanged. Added M3 alpha/gutter, reflection and footprint tests, 20 native 1x/3x fixtures with safe-lane blue samples, frozen-frame equality and paired bridge regression. Same-feature capture workflow only, no public build upload. GodotPrompter 2d-essentials, Awesome Gamedev create-game-assets, Awesome AI-Built Games live catalogue consulted; official stable Godot 4.7.2 matches pin. New candidate CI, native screenshot review and independent raster/device checks not yet performed. No external art or dependencies. Approved weight 52.5%; 67.5% only after RV04 approval/archive. Next check exact-head CI, inspect rendered gallery and fix issues before owner acceptance; RV05 effects separate. No publication or naming cleanup.
+
+
+## RV04 owner acceptance — 2026-12-09
+Owner explicitly approved the consolidated [RV04 gallery](https://github.com/pitinga/game-retro-arcade-mobile/blob/f3a87ae9ba1f7301105d1bee240c2b81c590341c/docs/screenshots/review/rv04/REVIEW.md). Runtime source [9040dae](https://github.com/pitinga/game-retro-arcade-mobile/commit/9040dae58ed8218141dca364bb35bb93ace56368) passed [M1–M6 and ARM64 CI](https://github.com/pitinga/game-retro-arcade-mobile/actions/runs/48434885630) and [native visual CI](https://github.com/pitinga/game-retro-arcade-mobile/actions/runs/48434876641). Evidence fa5d64e: 20/20 PNGs independently decoded and verified against SHA-256 and exact native dimensions, frozen-frame repeat identical at both densities, 26,970 safe-lane samples without failures, paired bridge outside-span tolerance differences zero at both densities. Approved scope: original environment modules, water, shore/terrain, islands, sparse vegetation and bridge transitions in ten deterministic fixture states at two densities. Move exact original PNG blobs and checksum manifest into [RV04 archive](docs/visual-targets/G01/RV04/README.md); leave navigation stubs, not duplicate binaries; retire completed branch-specific capture writer. Weighted visual acceptance 67.5% after archive read-back. PR #27 integration requires final exact-head CI; no runtime change in acceptance commit. Physical Android, live-route/continuous motion and performance certification, independent review, legal and publication gates remain open. Next RV05: bounded animation and visual feedback (bank, rotor, wake, shot, impact, bridge collapse, refuel, death and checkpoint), reduced-motion behavior, original effects assets and ordered real frames; keep approved RV03/RV04 art and gameplay unchanged. Begin the new feature only after PR #27 integration. No additional review branch or release.
