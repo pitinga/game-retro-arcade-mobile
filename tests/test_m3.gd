@@ -626,6 +626,51 @@ func test_river_premium() -> void:
 		check(label_count>100,"RV03 high contrast FUEL label")
 		check(pixels.get_pixel(102,78).a>0.99 and pixels.get_pixel(120,78).a<0.01,"RV03 fuel center and gutter")
 
+	check(Premium.Effects.get_size()==Vector2(144,36),"RV05 effect atlas dimensions")
+	var effect_pixels: Image=Premium.Effects.get_image()
+	check(effect_pixels!=null and not effect_pixels.is_empty(),"RV05 effect atlas readable")
+	if effect_pixels!=null and not effect_pixels.is_empty():
+		for frame: int in range(4):
+			var count: int=0
+			var gutter: bool=true
+			for py in range(36):
+				for px in range(36):
+					var alpha: float=effect_pixels.get_pixel(frame*36+px,py).a
+					if alpha>0.1: count+=1
+					if px<2 or px>=34 or py<2 or py>=34:
+						gutter=gutter and alpha<0.01
+			check(count>12 and gutter,"RV05 effect frame transparent bounds "+str(frame))
+	check(Premium.bank_frame(-60.0,false)=="plane_left" and Premium.bank_frame(60.0,false)=="plane_right" and Premium.bank_frame(60.0,true)=="plane","RV05 banking and reduced neutral")
+	check(Premium.rotor_frame(0.0,false)==0 and Premium.rotor_frame(0.1,false)==1 and Premium.rotor_frame(0.2,false)==2 and Premium.rotor_frame(0.2,true)==0,"RV05 rotor sequence and reduced static")
+	check(Premium.effect_frame(0.0,false)==0 and Premium.effect_frame(0.4,false)==1 and Premium.effect_frame(0.7,false)==2 and Premium.effect_frame(0.99,false)==3,"RV05 four ordered burst frames")
+	check(Premium.effect_frame(0.0,true)==Premium.effect_frame(0.99,true),"RV05 reduced fixed effect frame")
+	var normal:=Presentation.new()
+	root.add_child(normal)
+	normal.setup(false,false,false)
+	normal.resume()
+	var effect_model:=River.new()
+	rng.seed=42
+	effect_model.create(rng,"normal")
+	normal.on_event("shot",Vector2(180,12))
+	check(normal.fx.size()==1 and normal.fx[0].duration==0.10,"RV05 bounded shot transient")
+	normal.advance(0.05,effect_model)
+	normal.suspend()
+	normal.advance(0.5,effect_model)
+	check(normal.fx.size()==1 and is_equal_approx(float(normal.fx[0].age),0.05),"RV05 pause freezes transient")
+	normal.resume()
+	normal.advance(0.06,effect_model)
+	check(normal.fx.is_empty(),"RV05 shot expiry")
+	normal.on_event("impact",Vector2(180,100))
+	normal.on_event("death",Vector2(180,512))
+	check(normal.fx.size()==1 and normal.fx[0].screen and normal.fx[0].kind=="death","RV05 death clears stale world effects")
+	normal.on_event("checkpoint",Vector2(180,2000))
+	check(normal.fx.size()==1 and normal.fx[0].screen and normal.fx[0].kind=="checkpoint" and normal.fx[0].point.y<640.0,"RV05 checkpoint survives world reset")
+	normal.advance(0.56,effect_model)
+	check(normal.fx.is_empty(),"RV05 checkpoint expiry")
+	for i in range(30):
+		normal.on_event("shot",Vector2(180,12))
+	check(normal.fx.size()==Presentation.MAX_FX,"RV05 global event cap")
+	normal.queue_free()
 	for kind: String in ["shot","impact","bridge","death","fuel","low","engine","music","checkpoint"]:
 		var sound:=Presentation._stream(kind)
 		check(sound.mix_rate==16000 and sound.data.size()>0 and sound.data.size()%2==0,"R4 synthesized audio "+kind)
@@ -635,6 +680,8 @@ func test_river_premium() -> void:
 	presentation.setup(false,false,true)
 	presentation.resume()
 	check(presentation.players.is_empty() and presentation.reduced,"R4 audio preferences and reduced motion")
+	presentation.on_event("shot",Vector2(180,12))
+	check(presentation.fx.is_empty(),"RV05 reduced suppresses muzzle effect")
 	presentation.on_event("bridge",Vector2(180,100))
 	check(presentation.fx.size()==1 and presentation.fx[0].duration==0.22,"R4 reduced motion transient")
 	for i in range(20):
