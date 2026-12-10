@@ -20,7 +20,7 @@ Current scope: exclusive G01 pilot. [Detailed R0–R7 roadmap](docs/RIVER-RAID-R
 | RV05 | Owner accepted 2026-12-09; 48 exact PNGs archived; PR #28 merged |
 | RV06-B | Owner accepted; 66 originals archived, 67/67 Git objects verified; PR #29 merged |
 | RV07 | Integrated via PR #30; CI passed, 66/66 exact pixels, HUD CPU -89.1% |
-| RV08 | In progress; independent GitHub Copilot code AND visual review (5/5), private installable APK, final gallery, Android device, legal and owner gates |
+| RV08 | HOLD — owner playtest rejects continuity, scale, encounter pacing and visual finish; [playability correction](docs/RV08-PLAYABILITY.md) before repeat independent reviews and final physical Android/owner/legal gates |
 | G01 naming cleanup | Deferred; [Hero Slice → River Raid](docs/RIVER-RAID-VISUAL-REFORMULATION.md#deferred-g01-naming-cleanup--hero-slice--river-raid-owner-request-2026-12-09) |
 | R7 | Deferred; re-evaluate other titles after G01 |
 
