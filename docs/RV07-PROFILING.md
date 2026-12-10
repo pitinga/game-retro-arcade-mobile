@@ -13,3 +13,7 @@ Record device, SoC/RAM, OS, APK SHA/build variant, renderer, resolution, effects
 ## Next
 
 Inspect baseline telemetry and exact-head CI; identify measured hotspot, only then change production code if justified, repeat identical measurements and compare actual images. Preserve prior owner approvals and 5/5 artistic gate. RV07 remains open; no new approval or release.
+
+## Baseline result and optimization candidate
+
+Exact baseline 80f8d29 passed CI 48463212064: 96 general captures, 66 UI fixtures, approved archive SHA-256 checks, M1–M6 and ARM64 APK. Three capped batches mean 17.611/17.614/17.574 ms, P95 18.088/18.059/18.056 ms, P99 18.391/20.575/18.357 ms; 41 peak draw calls; static ~39.78 MB, video 15,961,333 bytes. Desktop synchronization may dominate; no measured CPU hotspot yet. Candidate shares identical float64 wave values among five bank ribbons (80% fewer sine evaluations in that specific loop), caches HUD state including locale, rounded fuel, raw low threshold, refueling, overlay visibility, score and lives. No cache grows with distance. Same-runner uncapped before/after benchmark and 66 PNG byte comparisons report differences for review; do not claim pixel equality until checked. No device performance gain asserted. Retain candidate only if justified by comparative evidence and correct visuals.

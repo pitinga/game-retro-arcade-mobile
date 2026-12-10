@@ -113,11 +113,11 @@ static func scenery_fits(m: RefCounted,x: float,z: float,extent: Vector2,side: i
 				return false
 	return true
 
-func _bank_band(c: CanvasItem,m: RefCounted,edge: PackedVector2Array,side: int,width: float,variation: float,shade: Color) -> void:
+func _bank_band(c: CanvasItem,edge: PackedVector2Array,waves: PackedFloat64Array,side: int,width: float,variation: float,shade: Color) -> void:
 	var inland:=PackedVector2Array()
-	for p: Vector2 in edge:
-		var z: float=m.distance+River.Y-(p.y-64.0)
-		var w: float=maxf(0.5,width+variation*(sin(z*0.043+side)+0.5*sin(z*0.097)))
+	for i in range(edge.size()):
+		var p: Vector2=edge[i]
+		var w: float=maxf(0.5,width+variation*waves[i])
 		inland.append(Vector2(clampf(p.x+side*w,0.0,360.0),p.y))
 	inland.reverse()
 	var ribbon:=edge.duplicate()
@@ -162,11 +162,17 @@ func _land(c: CanvasItem,m: RefCounted) -> void:
 	c.draw_colored_polygon(right,LAND)
 	for side: int in [-1,1]:
 		var edge: PackedVector2Array=edge_left if side<0 else edge_right
-		_bank_band(c,m,edge,side,31.0,3.0,Color("#527e37"))
-		_bank_band(c,m,edge,side,17.0,2.2,Color("#68943b"))
-		_bank_band(c,m,edge,side,8.0,1.4,Color("#8aaa43"))
-		_bank_band(c,m,edge,side,3.5,0.65,SAND)
-		_bank_band(c,m,edge,side,1.0,0.2,Color("#f2d77b"))
+		# Identical world-space wave shared by all five ribbons; retain float64 precision.
+		var waves:=PackedFloat64Array()
+		waves.resize(edge.size())
+		for i in range(edge.size()):
+			var z: float=m.distance+River.Y-(edge[i].y-64.0)
+			waves[i]=sin(z*0.043+side)+0.5*sin(z*0.097)
+		_bank_band(c,edge,waves,side,31.0,3.0,Color("#527e37"))
+		_bank_band(c,edge,waves,side,17.0,2.2,Color("#68943b"))
+		_bank_band(c,edge,waves,side,8.0,1.4,Color("#8aaa43"))
+		_bank_band(c,edge,waves,side,3.5,0.65,SAND)
+		_bank_band(c,edge,waves,side,1.0,0.2,Color("#f2d77b"))
 	if il.size()>=2:
 		_island_band(c,il,ir,0.0,Color("#f2d77b"))
 		_island_band(c,il,ir,1.0,SAND)

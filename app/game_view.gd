@@ -46,6 +46,14 @@ var overlay_kind: String=""
 var river_confirm_from: String="pause"
 var river_result_new: bool=false
 var river_hud: Array[Label]=[]
+var _river_hud_valid: bool=false
+var _river_hud_score: int=0
+var _river_hud_lives: int=0
+var _river_hud_percent: int=0
+var _river_hud_low: bool=false
+var _river_hud_refueling: bool=false
+var _river_hud_hidden: bool=false
+var _river_hud_language: String=""
 signal exit_requested
 signal restart_requested
 signal completed(result: Dictionary)
@@ -110,6 +118,7 @@ func _ready() -> void:
 			label.add_theme_color_override("font_color",RiverUI.TEXT)
 			add_child(label)
 			river_hud.append(label)
+		_river_hud_valid=false
 	resized.connect(_layout)
 	_layout()
 	host.start()
@@ -191,6 +200,19 @@ func _sync_river_hud() -> void:
 	var percent: int=clampi(roundi(model.energy),0,100)
 	var low: bool=model.energy<=25.0
 	var refueling: bool=is_instance_valid(river_presentation) and river_presentation.fuel_flash>0.0
+	var score: int=model.score
+	var lives: int=model.lives
+	var hidden: bool=not overlay_kind.is_empty()
+	if _river_hud_valid and score==_river_hud_score and lives==_river_hud_lives and percent==_river_hud_percent and low==_river_hud_low and refueling==_river_hud_refueling and hidden==_river_hud_hidden and language==_river_hud_language:
+		return
+	_river_hud_valid=true
+	_river_hud_score=score
+	_river_hud_lives=lives
+	_river_hud_percent=percent
+	_river_hud_low=low
+	_river_hud_refueling=refueling
+	_river_hud_hidden=hidden
+	_river_hud_language=language
 	var state: String=t("BAIXO +","LOW +") if low and refueling else (t("BAIXO","LOW") if low else (t("ABAST.","REFUEL") if refueling else ""))
 	var labels: Array[String]=[t("PONTOS","SCORE"),t("VIDAS %d","LIVES %d")%model.lives,t("COMB. %d%%","FUEL %d%%")%percent,("! "+state if low else ("+ "+state if refueling else ""))]
 	var descriptions: Array[String]=[t("Pontuação: %d","Score: %d")%model.score,t("Vidas restantes: %d","Lives remaining: %d")%model.lives,t("Combustível: %d%%","Fuel: %d%%")%percent,t("Combustível baixo; abastecendo","Low fuel; refueling") if low and refueling else (t("Combustível baixo","Low fuel") if low else (t("Abastecendo","Refueling") if refueling else t("Combustível normal","Fuel normal")))]
