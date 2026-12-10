@@ -5,15 +5,15 @@ Current scope: exclusive G01 pilot. [Detailed R0–R7 roadmap](docs/RIVER-RAID-R
 | Work | Status |
 |---|---|
 | R0–R5 | Technically integrated |
-| R6 | Open; RV01, RV02, RV03, RV04 and RV06-A accepted, 67.5% weighted; art concept approved |
+| R6 | Open; RV01, RV02, RV03, RV04, RV05 and RV06-A accepted, 77.5% weighted; art concept approved |
 | RV02 archive | P0 transfer verified in PR #23; merged on main; original SHA-256 verified |
 | GAME-P0-01 | Implemented and locally tested on the candidate; Android QA pending |
 | RV06-A | Compact illustrated catalog and direct G01 session; owner fidelity approved |
 | RV02 slice | Complete; owner accepted 2026-12-09; 12/12 exact PNG hashes verified; PR #25 merged |
 | RV03 | Owner accepted 2026-12-09; 28 exact PNGs archived; PR #26 merged |
 | RV04 | Owner accepted 2026-12-09; 20 exact PNGs archived; PR #27 merged |
-| RV05 | Animation/effect implementation and 48 native captures passed; owner approval pending |
-| RV06-B | Pending; remaining HUD and menus |
+| RV05 | Owner accepted 2026-12-09; 48 exact PNGs archived; PR #28 integration pending |
+| RV06-B | Authorized; remaining HUD and menus after PR #28 integration |
 | RV07 | Pending; regression and device optimization |
 | RV08 | Pending; owner, focused independent Copilot, Android and legal gate |
 | G01 naming cleanup | Deferred; [Hero Slice → River Raid](docs/RIVER-RAID-VISUAL-REFORMULATION.md#deferred-g01-naming-cleanup--hero-slice--river-raid-owner-request-2026-12-09) |

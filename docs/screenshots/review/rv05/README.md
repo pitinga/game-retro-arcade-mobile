@@ -1,6 +1,3 @@
-# RV05 actual capture evidence
+# RV05 evidence moved
 
-- Source commit: ac7ef93f0c9752dbcb3918773cc37b88ffb73837
-- Run: https://github.com/pitinga/game-retro-arcade-mobile/actions/runs/48438571531
-- Godot 4.7.2, Xvfb; not Android QA.
-- Twenty-four ordered animation and effect fixtures at 360x640 and 1080x1920. Deterministic model states and presentation events; ordered actual frames, not continuous clips or live-route playtests. No visual acceptance implied.
+Owner approved 2026-12-09. [Canonical archive](../../../visual-targets/G01/RV05/README.md). [Immutable original evidence](https://github.com/pitinga/game-retro-arcade-mobile/tree/edc4c58c278184225a64251c558db21fd26c9210/docs/screenshots/review/rv05). No duplicate binaries.
