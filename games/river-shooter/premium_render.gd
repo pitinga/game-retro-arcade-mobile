@@ -2,6 +2,10 @@ extends RefCounted
 ## Original modular pixel atlas; all world positions come from the R3 model.
 const Atlas=preload("res://assets/river-shooter/atlas.svg")
 const Water=preload("res://assets/river-shooter/water.svg")
+const WaterReflections=preload("res://assets/river-shooter/water-reflections.svg")
+const Scenery=preload("res://assets/river-shooter/scenery.svg")
+const REFLECTION_TILE:=768.0
+const SCENERY_NAMES: Array[String]=["oak","pine","stone","grass","shrub","patch"]
 const BridgeDeck=preload("res://assets/river-shooter/bridge-deck.svg")
 const BRIDGE_MODULE:=Vector2(12,24)
 const River=preload("res://games/river-shooter/model.gd")
@@ -50,6 +54,75 @@ func _score(c: CanvasItem,score: int) -> void:
 		c.draw_rect(Rect2(8,27,90,22),INK)
 		_text(c,Vector2(10,44),str(score),13,GOLD)
 
+# Explicit source wrapping, anchored to world distance, never wall-clock time.
+func _water_layer(c: CanvasItem,texture: Texture2D,distance: float,period: float) -> void:
+	var offset: float=fposmod(-floorf(distance),period)
+	var remaining: float=FIELD.size.y
+	var y: float=FIELD.position.y
+	while remaining>0.0:
+		var height: float=minf(remaining,period-offset)
+		c.draw_texture_rect_region(texture,Rect2(0,y,FIELD.size.x,height),Rect2(0,offset,FIELD.size.x,height),Color.WHITE,false,true)
+		remaining-=height
+		y+=height
+		offset=0.0
+
+func _water(c: CanvasItem,distance: float) -> void:
+	_water_layer(c,Water,distance,WATER_TILE)
+	_water_layer(c,WaterReflections,distance,REFLECTION_TILE)
+
+func scenery_sprite(c: CanvasItem,name: String,center: Vector2,extent: Vector2) -> void:
+	var index: int=SCENERY_NAMES.find(name)
+	if index<0:
+		return
+	var dst:=Rect2((center-extent/2.0).round(),extent)
+	var visible:=dst.intersection(FIELD)
+	if not visible.has_area():
+		return
+	var ratio:=Vector2(16,20)/extent
+	var region:=Rect2((Vector2(index*16,0)+(visible.position-dst.position)*ratio)*2.0,visible.size*ratio*2.0)
+	c.draw_texture_rect_region(Scenery,visible,region)
+
+# Check padded footprint at endpoints and <=4u samples. Side 0 = island.
+static func scenery_fits(m: RefCounted,x: float,z: float,extent: Vector2,side: int) -> bool:
+	var half: Vector2=extent/2.0+Vector2(2,2)
+	if x-half.x<0.0 or x+half.x>360.0 or absf(z-m.geometry.bridge_z)<half.y+16.0:
+		return false
+	var samples: int=maxi(1,ceili(half.y*2.0/4.0))
+	for i in range(samples+1):
+		var world_z: float=z-half.y+2.0*half.y*float(i)/float(samples)
+		if side==0:
+			var island: Vector2=m.geometry.island_at(world_z)
+			if island.y<=0.0 or x-half.x<island.x-island.y/2.0 or x+half.x>island.x+island.y/2.0:
+				return false
+		else:
+			var lane: Vector2=m.corridor(world_z)
+			if (side<0 and x+half.x>lane.x-lane.y/2.0) or (side>0 and x-half.x<lane.x+lane.y/2.0):
+				return false
+	return true
+
+func _bank_band(c: CanvasItem,m: RefCounted,edge: PackedVector2Array,side: int,width: float,variation: float,shade: Color) -> void:
+	var inland:=PackedVector2Array()
+	for p: Vector2 in edge:
+		var z: float=m.distance+River.Y-(p.y-64.0)
+		var w: float=maxf(0.5,width+variation*(sin(z*0.043+side)+0.5*sin(z*0.097)))
+		inland.append(Vector2(clampf(p.x+side*w,0.0,360.0),p.y))
+	inland.reverse()
+	var ribbon:=edge.duplicate()
+	ribbon.append_array(inland)
+	c.draw_colored_polygon(ribbon,shade)
+
+func _island_band(c: CanvasItem,left: PackedVector2Array,right: PackedVector2Array,inset: float,shade: Color) -> void:
+	var a:=PackedVector2Array()
+	var b:=PackedVector2Array()
+	for i in range(left.size()):
+		var d: float=minf(inset,(right[i].x-left[i].x)*0.44)
+		a.append(left[i]+Vector2(d,0))
+		b.append(right[i]-Vector2(d,0))
+	b.reverse()
+	a.append_array(b)
+	if a.size()>=4:
+		c.draw_colored_polygon(a,shade)
+
 func _land(c: CanvasItem,m: RefCounted) -> void:
 	var left:=PackedVector2Array([Vector2(0,64)])
 	var right:=PackedVector2Array([Vector2(360,64)])
@@ -74,140 +147,69 @@ func _land(c: CanvasItem,m: RefCounted) -> void:
 	right.append(Vector2(360,640))
 	c.draw_colored_polygon(left,LAND)
 	c.draw_colored_polygon(right,LAND)
-	# Nested material ramps share the exact corridor edge. All offsets point inland.
-	# Broad shaded grass, irregular mid-tone grass and sunlit near-bank material
-	# are separate layers, so wide banks no longer read as one flat polygon.
 	for side: int in [-1,1]:
-		var bank_edge: PackedVector2Array=edge_left if side<0 else edge_right
-		for band: int in [0,1,2]:
-			var outer:=PackedVector2Array()
-			for i in range(bank_edge.size()):
-				var p: Vector2=bank_edge[i]
-				var z: float=m.distance+River.Y-(p.y-64.0)
-				var variation: float=sin(z*0.043+side)*3.0+sin(z*0.097)*2.0
-				var width: float=28.0+variation*1.8 if band==0 else (16.0+variation if band==1 else 8.0+variation*0.5)
-				outer.append(Vector2(clampf(p.x+side*width,0.0,360.0),p.y))
-			outer.reverse()
-			var ribbon:=bank_edge.duplicate()
-			ribbon.append_array(outer)
-			var shade: Color=Color("#527e37") if band==0 else (Color("#68943b") if band==1 else Color("#8aaa43"))
-			c.draw_colored_polygon(ribbon,shade)
-	# Sparse authored material patches fill only wider terrestrial areas.
-	var patch_first:=floori((m.distance+River.Y-River.H)/28.0)
-	for k in range(patch_first,patch_first+23):
+		var edge: PackedVector2Array=edge_left if side<0 else edge_right
+		_bank_band(c,m,edge,side,31.0,3.0,Color("#527e37"))
+		_bank_band(c,m,edge,side,17.0,2.2,Color("#68943b"))
+		_bank_band(c,m,edge,side,8.0,1.4,Color("#8aaa43"))
+		_bank_band(c,m,edge,side,3.5,0.65,SAND)
+		_bank_band(c,m,edge,side,1.0,0.2,Color("#f2d77b"))
+	if il.size()>=2:
+		_island_band(c,il,ir,0.0,Color("#f2d77b"))
+		_island_band(c,il,ir,1.0,SAND)
+		_island_band(c,il,ir,3.5,Color("#8aaa43"))
+		_island_band(c,il,ir,7.0,Color("#68943b"))
+		_island_band(c,il,ir,13.0,LAND)
+	var first: int=floori((m.distance+River.Y-River.H)/28.0)
+	for k in range(first,first+23):
 		var z: float=k*28.0+float(posmod(k*19,13))
 		var y: float=64.0+m.screen_y(z)
-		if y<76.0 or y>628.0 or absf(z-m.geometry.bridge_z)<36.0:
+		if y<74.0 or y>630.0:
 			continue
 		var lane: Vector2=m.corridor(z)
 		for side: int in [-1,1]:
 			var edge: float=lane.x+side*lane.y/2.0
 			var width: float=edge if side<0 else 360.0-edge
-			if width<42.0:
+			if width<40.0:
 				continue
 			var x: float=edge+side*(22.0+float(posmod(k*31+side*7,maxi(1,floori(width)-35))))
-			var fits: bool=x>=14.0 and x<=346.0
-			for dz: float in [-10.0,-5.0,0.0,5.0,10.0]:
-				var sample: Vector2=m.corridor(z+dz)
-				fits=fits and (x+14.0<=sample.x-sample.y/2.0 if side<0 else x-14.0>=sample.x+sample.y/2.0)
-			if fits:
-				sprite(c,"bank_patch",Vector2(x,y),Vector2(24,18))
-	# Stable world-space material clusters: move with the terrain, not the screen grid.
-	var material_first:=floori((m.distance+River.Y-River.H)/12.0)
-	for k in range(material_first,material_first+50):
-		var z: float=k*12.0+float(posmod(k*17,5))
-		var sy: float=64.0+m.screen_y(z)
-		if sy<67.0 or sy>637.0 or absf(z-m.geometry.bridge_z)<=32.0:
+			if scenery_fits(m,x,z,Vector2(22,16),side):
+				scenery_sprite(c,"patch",Vector2(x,y),Vector2(22,16))
+		var island: Vector2=m.geometry.island_at(z)
+		if island.y>=28.0 and scenery_fits(m,island.x,z,Vector2(18,13),0):
+			scenery_sprite(c,"patch",Vector2(island.x,y),Vector2(18,13))
+	first=floori((m.distance+River.Y-River.H)/18.0)
+	for k in range(first,first+34):
+		var z: float=k*18.0+float(posmod(k*17,7))
+		var y: float=64.0+m.screen_y(z)
+		if y<70.0 or y>634.0:
 			continue
 		var lane: Vector2=m.corridor(z)
 		for side: int in [-1,1]:
-			var edge: float=lane.x-lane.y/2.0 if side<0 else lane.x+lane.y/2.0
-			var width: float=edge if side<0 else 360.0-edge
-			var x: float=edge+side*(9.0+float(posmod(k*37+side*11,maxi(1,floori(width)-12))))
-			var fits: bool=true
-			for dz: float in [-3.0,0.0,3.0]:
-				var sample: Vector2=m.corridor(z+dz)
-				fits=fits and (x+3.0<sample.x-sample.y/2.0 if side<0 else x-3.0>sample.x+sample.y/2.0)
-			if fits and x>=3.0 and x<=357.0:
-				c.draw_rect(Rect2(x-2.0,sy-1.0,4,2),Color("#91b74b") if posmod(k,3)==0 else Color("#345c31"))
-				c.draw_rect(Rect2(x-2.0,sy,2,1),Color("#c1d86d") if posmod(k,3)==0 else Color("#294e30"))
-	# A narrow shoreline inside each bank leaves navigable water visually intact.
-	var shore_left:=PackedVector2Array()
-	var shore_right:=PackedVector2Array()
-	for i in range(edge_left.size()):
-		shore_left.append(edge_left[i]-Vector2(2,0))
-		shore_right.append(edge_right[i]+Vector2(2,0))
-	# Material layers follow the exact bank on the land side only.
-	var inner_left:=PackedVector2Array()
-	var inner_right:=PackedVector2Array()
-	for i in range(edge_left.size()):
-		var z: float=m.distance+River.Y-(edge_left[i].y-64.0)
-		var offset: float=5.5+sin(z*0.13)*1.4
-		inner_left.append(edge_left[i]-Vector2(offset,0))
-		inner_right.append(edge_right[i]+Vector2(offset,0))
-	c.draw_polyline(inner_left,Color("#a0b94c"),3)
-	c.draw_polyline(inner_right,Color("#a0b94c"),3)
-	c.draw_polyline(shore_left,SAND,3)
-	c.draw_polyline(shore_right,SAND,3)
-	c.draw_polyline(edge_left,Color("#f2d77b"),1)
-	c.draw_polyline(edge_right,Color("#f2d77b"),1)
-	# Stable shoreline stones/grass clusters, strictly inside land.
-	for k in range(material_first,material_first+50):
-		var z: float=k*12.0+float(posmod(k*17,5))
+			var x: float=lane.x+side*(lane.y/2.0+9.0+float(posmod(k*13+side*7,5)))
+			if scenery_fits(m,x,z,Vector2(9,9),side):
+				scenery_sprite(c,"stone" if posmod(k+side,5)==0 else "grass",Vector2(x,y),Vector2(9,9))
+	first=floori((m.distance+River.Y-River.H)/40.0)
+	for k in range(first,first+17):
+		var z: float=k*40.0+float(posmod(k*29+m.sector*13,27))
 		var y: float=64.0+m.screen_y(z)
-		if y<70.0 or y>634.0 or absf(z-m.geometry.bridge_z)<36.0:
+		if y<78.0 or y>626.0:
 			continue
 		var lane: Vector2=m.corridor(z)
 		for side: int in [-1,1]:
 			var edge: float=lane.x+side*lane.y/2.0
-			var x: float=edge+side*(8.0+float(posmod(k*13+side*7,5)))
-			var fits: bool=x>=4.0 and x<=356.0
-			for dz: float in [-4.0,0.0,4.0]:
-				var sample: Vector2=m.corridor(z+dz)
-				fits=fits and (x+4.0<=sample.x-sample.y/2.0 if side<0 else x-4.0>=sample.x+sample.y/2.0)
-			if fits:
-				sprite(c,"rock" if posmod(k+side,4)==0 else "grass",Vector2(x,y),Vector2(7,7))
-	if il.size()>=2:
-		var perimeter:=il.duplicate()
-		var reversed:=ir.duplicate()
-		reversed.reverse()
-		perimeter.append_array(reversed)
-		c.draw_colored_polygon(perimeter,LAND)
-		c.draw_polyline(il,SAND,2)
-		c.draw_polyline(ir,SAND,2)
-	# Sparse, stable world-space decoration; never on a road or in a water lane.
-	var first:=floori((m.distance+River.Y-River.H)/32.0)
-	for index in range(first,first+20):
-		var z: float=index*32.0+float(posmod(index*29+m.sector*13,23))
-		if absf(z-m.geometry.bridge_z)<32.0:
-			continue
-		var sy: float=64+m.screen_y(z)
-		if sy<78 or sy>626:
-			continue
-		var lane: Vector2=m.corridor(z)
+			var width: float=edge if side<0 else 360.0-edge
+			var x: float=edge+side*minf(width/2.0,14.0+float(posmod(k*11+side*5,9)))
+			var choice: int=posmod(k*7+side*3+m.sector,5)
+			var name: String=["oak","pine","oak","shrub","stone"][choice]
+			var extent:=Vector2(17,22) if choice<3 else Vector2(12,13)
+			if scenery_fits(m,x,z,extent,side):
+				scenery_sprite(c,name,Vector2(x,y),extent)
 		var island: Vector2=m.geometry.island_at(z)
-		for side: int in [-1,1]:
-			var bank: float=lane.x-lane.y/2.0 if side<0 else River.W-lane.x-lane.y/2.0
-			var inset: float=minf(bank/2.0,12.0+float(posmod(index*11+side*5,9)))
-			var px: float=bank-inset if side<0 else River.W-bank+inset
-			var large: bool=posmod(index*7+side*3+m.sector,4)<2
-			var name: String=("tree_alt" if posmod(index+side,3)==0 else "tree") if large else ("rock_alt" if posmod(index+side,5)==0 else "grass")
-			var extent:=Vector2(18,20) if name=="tree_alt" else (Vector2(15,20) if name=="tree" else Vector2(10,9))
-			if bank<extent.x+4.0:
-				continue
-			var fits: bool=true
-			for dz: float in [-extent.y/2.0,0.0,extent.y/2.0]:
-				var sample: Vector2=m.corridor(z+dz)
-				fits=fits and (px+extent.x/2.0+2.0<=sample.x-sample.y/2.0 if side<0 else px-extent.x/2.0-2.0>=sample.x+sample.y/2.0)
-			if fits:
-				sprite(c,name,Vector2(px,sy),extent)
-		if island.y>=30.0 and posmod(index,2)==0:
-			var fits: bool=true
-			for dz: float in [-10.0,10.0]:
-				var sample: Vector2=m.geometry.island_at(z+dz)
-				fits=fits and absf(sample.x-island.x)+8.0<=sample.y/2.0
-			if fits:
-				sprite(c,"tree",Vector2(island.x,sy),Vector2(12,19))
+		var ix: float=island.x+float(posmod(k*7,9)-4)
+		var name: String=["pine","oak","shrub"][posmod(k,3)]
+		if island.y>=26.0 and scenery_fits(m,ix,z,Vector2(15,20),0):
+			scenery_sprite(c,name,Vector2(ix,y),Vector2(15,20))
 
 func _road(c: CanvasItem,m: RefCounted,world: Rect2,is_span: bool) -> void:
 	var full:=Rect2(world.position.x,64+m.screen_y(world.end.y),world.size.x,world.size.y)
@@ -283,7 +285,7 @@ func _fuel_ripples(c: CanvasItem,m: RefCounted) -> void:
 
 func draw(c: CanvasItem,m: RefCounted,reduced: bool,fx: Array[Dictionary],portuguese: bool,refueling: bool) -> void:
 	# Tile is anchored to world distance, not elapsed real time; pause is static.
-	c.draw_texture_rect_region(Water,FIELD,Rect2(0,fposmod(-m.distance,WATER_TILE),360,576),Color.WHITE,false,false)
+	_water(c,m.distance)
 	if not reduced:
 		_fuel_ripples(c,m)
 	_land(c,m)
