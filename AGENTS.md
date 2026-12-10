@@ -147,3 +147,7 @@ Every G01 visual review presented for owner approval must begin with the exact a
 
 ## Visual-first instructions — owner decision 2026-12-09
 Prefer self-explanatory pictograms, directional arrows, gestures and visual feedback to visible instructional prose. Remove redundant captions whenever the meaning remains clear; retain localized accessibility names/descriptions and essential text for ambiguous actions, confirmations, errors, scores and other information that cannot safely be conveyed by symbols alone. Preserve native focus, target sizes, gameplay and the approved artistic gate. Validate actual captures; do not waive layout or accessibility checks.
+
+
+## RV08 independent review and private APK gate
+RV08 requires two separate independent GitHub Copilot assessments on the exact final source: code review of G01 and shared dependencies (architecture, correctness, security, memory, performance, Godot practices, regressions), and visual review using actual native captures compared directly with approved R1 and authorized deviations. Every material visual criterion must score 5/5; no relevant unresolved code or visual findings, no inferred image coverage. Re-review corrected source. Private reports and evidence only. Installable ARM64 APK must be generated in private game-mobile-builds, with source SHA, checksum and isolated QA package, no Play publication. Physical Android and owner/legal approval remain mandatory.
