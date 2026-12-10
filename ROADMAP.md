@@ -10,7 +10,7 @@ Current scope: exclusive G01 pilot. [Detailed R0–R7 roadmap](docs/RIVER-RAID-R
 | Work | Status |
 |---|---|
 | R0–R5 | Technically integrated |
-| R6 | Open; RV01, RV02, RV03, RV04, RV05 and RV06-A accepted, 77.5% weighted; art concept approved |
+| R6 | Open; RV01, RV02, RV03, RV04, RV05, RV06-A and RV06-B accepted, 85% weighted after archive verification; art concept approved |
 | RV02 archive | P0 transfer verified in PR #23; merged on main; original SHA-256 verified |
 | GAME-P0-01 | Implemented and locally tested on the candidate; Android QA pending |
 | RV06-A | Compact illustrated catalog and direct G01 session; owner fidelity approved |
@@ -18,7 +18,7 @@ Current scope: exclusive G01 pilot. [Detailed R0–R7 roadmap](docs/RIVER-RAID-R
 | RV03 | Owner accepted 2026-12-09; 28 exact PNGs archived; PR #26 merged |
 | RV04 | Owner accepted 2026-12-09; 20 exact PNGs archived; PR #27 merged |
 | RV05 | Owner accepted 2026-12-09; 48 exact PNGs archived; PR #28 merged |
-| RV06-B | Prior visual-first CI passed; HUD-only low fuel owner correction pending fresh CI and visual approval |
+| RV06-B | Owner accepted; [66 original captures](docs/visual-targets/G01/RV06-B/README.md) archived, final CI/integration pending |
 | RV07 | Pending; regression and device optimization |
 | RV08 | Pending; reference-first cumulative gallery with all final-source G01/shell captures and historical RV evidence; owner, independent Copilot, Android and legal gates |
 | G01 naming cleanup | Deferred; [Hero Slice → River Raid](docs/RIVER-RAID-VISUAL-REFORMULATION.md#deferred-g01-naming-cleanup--hero-slice--river-raid-owner-request-2026-12-09) |
