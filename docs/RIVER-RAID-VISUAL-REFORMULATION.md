@@ -24,7 +24,7 @@ Art direction must define one light direction, hue/value ramps and palette roles
 | RV02 | 15% | Archive the already owner-approved consolidated target; produce faithful actual-size modular vertical slice V04/V06/V07/V08 and HUD | Exact PNG verification, real Godot renders compared against target, owner fidelity approval | Complete — owner accepted 2026-12-09; 12/12 exact captures verified; PR #25 merged |
 | RV03 | 20% | Full original aircraft, enemies, FUEL and bridge asset families, sprite sheets/animation metadata | Every asset passes silhouette, alpha, pivot, frame, footprint, license checks and hero-style consistency | Complete — owner accepted 2026-12-09; exact capture archive; PR #26 merged |
 | RV04 | 15% | Modular water, shore, terrain, island, sparse trees/rocks and bridge transitions | Seam-free moving scene, paired bridge road unchanged, all generated routes visible and uncluttered | Complete — owner accepted 2026-12-09; 20 exact PNGs archived; PR #27 merged |
-| RV05 | 10% | Flight banking, rotors, wake, shot, impact, bridge collapse, refuel, death, checkpoint visual feedback | Short motion clips/actual frames; bounded effects, no visual collision ambiguity, reduced motion works | Candidate implemented; CI/native review pending |
+| RV05 | 10% | Flight banking, rotors, wake, shot, impact, bridge collapse, refuel, death, checkpoint visual feedback | Short motion clips/actual frames; bounded effects, no visual collision ambiguity, reduced motion works | Runtime CI and 48 native fixtures passed; owner approval pending |
 | RV06-A | 7.5% | P0 catalog and G01 presentation/details, based on approved shell direction and V01/V02 | Actual screenshots and owner fidelity approval; existing access, settings, focus, navigation | Owner fidelity approved; physical Android pending |
 | RV06-B | 7.5% | HUD, tutorial, pause/confirm/result/new-best and consistency | V03–V14 coverage, PT/EN, focus/accessibility, safe area; no new controls/monetization | Pending |
 | RV07 | 10% | Integrate modular production assets into Godot, optimize and compare baseline, regression suite | Exact-head CI, asset validation, profiling, actual screenshots and visual diff evidence; no game behavior regression | Pending |
@@ -82,11 +82,11 @@ At any new session: read AGENTS.md, this file, visual spec, project context and 
 
 | Checkpoint | Value |
 |---|---|
-| Current stage | RV01, RV02, RV03, RV04 and RV06-A accepted; 67.5% weighted; RV05 candidate in validation |
+| Current stage | RV01, RV02, RV03, RV04 and RV06-A accepted; 67.5% weighted; RV05 owner approval pending |
 | Overall roadmap | R6 open; 6/8 technical milestones complete |
 | Owner accepted | Consolidated 14-panel target, RV06-A catalog and RV02 runtime slice; final R6 art not yet accepted |
 | Last runtime / capture | 9197464 / 019b2a5 |
-| Next concrete action | Verify RV05 runtime CI and ordered native frames, bounded effects and reduced motion |
+| Next concrete action | Obtain owner approval of RV05 ordered native gallery; archive originals and integrate after CI |
 | Blockers | Physical Android/audio QA, legal clearance and final independent reviews pending; RV02 archive and owner gates closed |
 | Pending decisions | Technical asset source density and performance budgets/device selection; match approved visual target; no new style selection |
 | Audio QA | Private build successful, artifact 16109592987 available at checkpoint; listening pending |
