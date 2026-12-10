@@ -98,6 +98,7 @@ func _ready() -> void:
 	if game_id=="G01":
 		pause_button.accessibility_name=t("Pausar partida","Pause game")
 		pause_button.accessibility_description=t("Abre o menu de pausa","Opens the pause menu")
+		RiverUI.style_pause(pause_button)
 	pause_button.pressed.connect(pause_game)
 	add_child(pause_button)
 	if game_id=="G01":
@@ -105,7 +106,7 @@ func _ready() -> void:
 			var label:=Label.new()
 			label.name=node_name
 			label.mouse_filter=Control.MOUSE_FILTER_IGNORE
-			label.add_theme_font_size_override("font_size",13)
+			label.add_theme_font_size_override("font_size",11 if node_name=="RiverFuelStatus" else 12)
 			label.add_theme_color_override("font_color",RiverUI.TEXT)
 			add_child(label)
 			river_hud.append(label)
@@ -175,7 +176,7 @@ func _layout() -> void:
 	if game_id=="G01":
 		pause_button.add_theme_font_size_override("font_size",maxi(14,roundi(24.0*scale)))
 	if game_id=="G01" and river_hud.size()==4:
-		var positions: Array[Vector2]=[Vector2(10,6),Vector2(105,6),Vector2(194,6),Vector2(194,44)]
+		var positions: Array[Vector2]=[Vector2(10,8),Vector2(105,8),Vector2(194,8),Vector2(194,43)]
 		for i in range(4):
 			river_hud[i].position=rect.position+positions[i]*scale
 			river_hud[i].scale=Vector2.ONE*scale
@@ -190,9 +191,9 @@ func _sync_river_hud() -> void:
 	var percent: int=clampi(roundi(model.energy),0,100)
 	var low: bool=model.energy<=25.0
 	var refueling: bool=is_instance_valid(river_presentation) and river_presentation.fuel_flash>0.0
-	var state: String=t("BAIXO","LOW") if low else (t("ABAST.","REFUEL") if refueling else "")
+	var state: String=t("BAIXO +","LOW +") if low and refueling else (t("BAIXO","LOW") if low else (t("ABAST.","REFUEL") if refueling else ""))
 	var labels: Array[String]=[t("PONTOS","SCORE"),t("VIDAS %d","LIVES %d")%model.lives,t("COMB. %d%%","FUEL %d%%")%percent,("! "+state if low else ("+ "+state if refueling else ""))]
-	var descriptions: Array[String]=[t("Pontuação: %d","Score: %d")%model.score,t("Vidas restantes: %d","Lives remaining: %d")%model.lives,t("Combustível: %d%%","Fuel: %d%%")%percent,t("Combustível baixo","Low fuel") if low else (t("Abastecendo","Refueling") if refueling else t("Combustível normal","Fuel normal"))]
+	var descriptions: Array[String]=[t("Pontuação: %d","Score: %d")%model.score,t("Vidas restantes: %d","Lives remaining: %d")%model.lives,t("Combustível: %d%%","Fuel: %d%%")%percent,t("Combustível baixo; abastecendo","Low fuel; refueling") if low and refueling else (t("Combustível baixo","Low fuel") if low else (t("Abastecendo","Refueling") if refueling else t("Combustível normal","Fuel normal")))]
 	for i in range(4):
 		var label: Label=river_hud[i]
 		if label.text!=labels[i]:
@@ -200,7 +201,7 @@ func _sync_river_hud() -> void:
 		if label.accessibility_name!=descriptions[i]:
 			label.accessibility_name=descriptions[i]
 		label.visible=overlay_kind.is_empty() and (i!=3 or not state.is_empty())
-	var status_color:=Color("#ffab86") if low else Color("#a9e3c0")
+	var status_color:=Color("#fff0de") if low else Color("#a9e3c0")
 	if river_hud[3].get_theme_color("font_color")!=status_color:
 		river_hud[3].add_theme_color_override("font_color",status_color)
 
@@ -251,19 +252,27 @@ func _river_menu(title: String,lines: Array,actions: Array,art: bool=false,highl
 	overlay=VBoxContainer.new()
 	overlay.name="RiverOverlay"
 	add_child(overlay)
-	var panel:=RiverUI.panel(overlay)
-	RiverUI.label(panel,display_name,15,RiverUI.GOLD,true)
+	var panel:=RiverUI.reference_panel(overlay,overlay_kind)
 	if art:
-		RiverUI.preview(panel,72)
-	RiverUI.label(panel,title,24,RiverUI.TEXT,true)
-	if not highlight.is_empty():
-		RiverUI.label(panel,highlight,20,RiverUI.GOLD,true)
-	for line: String in lines:
-		RiverUI.label(panel,line,15,RiverUI.TEXT)
+		RiverUI.reference_heading(panel,title,28)
+		RiverUI.reference_tutorial(panel,t("Arraste para os lados para mover, para cima para acelerar e para baixo para frear. Mantenha o dedo no rio para atirar. Freie sobre o posto para abastecer, mesmo atirando. Destrua pontes e evite margens e inimigos.","Drag sideways to steer, up to accelerate and down to brake. Hold your finger on the river to fire. Brake over a station to refuel, even while firing. Destroy bridges and avoid banks and enemies."))
+	elif overlay_kind=="result":
+		RiverUI.reference_result(panel,title,highlight,river_result_new)
+		for line: String in lines:
+			RiverUI.label(panel,line,13,RiverUI.MUTED,true)
+	else:
+		RiverUI.reference_heading(panel,title,32 if overlay_kind=="pause" else 24)
+		for line: String in lines:
+			RiverUI.label(panel,line,14,RiverUI.TEXT,true)
 	var buttons: Array[Button]=[]
 	for i in range(actions.size()):
 		var item: Array=actions[i]
-		var b:=RiverUI.action(panel,item[0],item[1],i==0)
+		var icon_key: String="play" if i==0 else "exit"
+		if overlay_kind=="pause" and i==1:
+			icon_key="restart"
+		elif overlay_kind=="confirm":
+			icon_key="cancel" if i==0 else ("restart" if item[0]==t("Reiniciar","Restart") else "exit")
+		var b:=RiverUI.reference_action(panel,item[0],item[1],i==0 and overlay_kind in ["intro","result"],overlay_kind=="confirm" and i>0,icon_key)
 		b.name="Action"+str(i)
 		buttons.append(b)
 	pause_button.disabled=true
@@ -280,12 +289,12 @@ func _river_menu(title: String,lines: Array,actions: Array,art: bool=false,highl
 
 func _river_tutorial() -> void:
 	overlay_kind="intro"
-	_river_menu(t("Como jogar","How to play"),[
-		t("↔ Arraste para os lados para pilotar.","↔ Drag sideways to steer."),
-		t("↑ Acelere   ↓ Freie","↑ Speed up   ↓ Brake"),
-		t("Mantenha um dedo no rio para atirar.","Hold one finger on the river to fire."),
-		t("FUEL: freie sobre o posto para abastecer por mais tempo. Pode continuar atirando.","FUEL: brake over a station to refuel longer. You can keep firing."),
-		t("Destrua as pontes. Evite margens e inimigos.","Destroy bridges. Avoid banks and enemies.")
+	_river_menu(t("COMO JOGAR","HOW TO PLAY"),[
+		t("PILOTAR · Arraste para os lados.","STEER · Drag sideways."),
+		t("VELOCIDADE · Arraste para cima/baixo.","SPEED · Drag up/down."),
+		t("ATIRAR · Mantenha o dedo no rio.","FIRE · Hold your finger on the river."),
+		t("FUEL · Freie sobre o posto para abastecer. Continue atirando.","FUEL · Brake over a station to refuel. Keep firing."),
+		t("ROTA · Destrua pontes; evite margens e inimigos.","ROUTE · Destroy bridges; avoid banks and enemies.")
 	],[[t("Jogar","Play"),_resume],[t("Catálogo","Catalogue"),func(): exit_requested.emit()]],true)
 
 func _river_cancel_confirmation() -> void:
@@ -324,7 +333,7 @@ func pause_game() -> void:
 func _on_paused() -> void:
 	overlay_kind="pause"
 	if game_id=="G01":
-		_river_menu(t("Partida pausada","Game paused"),[t("Setor %d · Pontos %d","Sector %d · Score %d")%[model.sector,model.score]],[[t("Continuar","Resume"),_resume],[t("Reiniciar","Restart"),_confirm_restart],[t("Catálogo","Catalogue"),_confirm_exit]])
+		_river_menu(t("PAUSA","PAUSED"),[t("Setor %d · Pontos %d","Sector %d · Score %d")%[model.sector,model.score],t("Vidas %d · Combustível %d%%","Lives %d · Fuel %d%%")%[model.lives,clampi(roundi(model.energy),0,100)]],[[t("Continuar","Resume"),_resume],[t("Reiniciar","Restart"),_confirm_restart],[t("Catálogo","Catalogue"),_confirm_exit]])
 		return
 	_overlay(t("PAUSA","PAUSED"),[[t("Continuar","Resume"),_resume],[t("Reiniciar","Restart"),_confirm_restart],[t("Catálogo","Catalogue"),_confirm_exit]])
 func _resume() -> void:
@@ -392,7 +401,7 @@ func _on_result(result: Dictionary) -> void:
 		var lines: Array=[cause,t("Setor: %d","Sector: %d")%int(result.get("progress",1)),t("Recorde: %d","Best: %d")%best_score]
 		if not saved:
 			lines.append(t("Não foi possível salvar o recorde.","Could not save the record."))
-		var heading: String=t("NOVO RECORDE!","NEW BEST!") if river_result_new else t("Fim de jogo","Game over")
+		var heading: String=t("NOVO RECORDE!","NEW BEST!") if river_result_new else t("FIM DE JOGO","GAME OVER")
 		_river_menu(heading,lines,[[t("Jogar novamente","Play again"),func(): restart_requested.emit()],[t("Catálogo","Catalogue"),func(): exit_requested.emit()]],false,t("PONTOS  %d","SCORE  %d")%score)
 		return
 	var won: bool=result.get("reason","")=="victory"

@@ -1,21 +1,26 @@
 # Project roadmap
 
+## Mandatory artistic fidelity gate — 5/5
+
+Owner decision (2026-12-09): artistic fidelity must score **5/5** against the approved visual reference for RV06-B and subsequent visual gates. No averaging away deficient panels: composition, proportions, palette, typography, iconography, materials and visual hierarchy must match the approved direction with no material unexplained deviation. Compare actual native Godot renders side by side, not mockups; technical CI is necessary but does not certify art. Preserve gameplay, accessibility and explicitly approved adaptations; any necessary visual departure requires owner approval. Previous explicit approvals remain valid; do not reopen them automatically. A reviewer score is qualitative and does not replace owner acceptance.
+
+
 Current scope: exclusive G01 pilot. [Detailed R0–R7 roadmap](docs/RIVER-RAID-ROADMAP.md) · [Visual production plan RV01–RV08](docs/RIVER-RAID-VISUAL-REFORMULATION.md) · [Binding art target](docs/visual-targets/G01/ART-TARGET-DECISION.md) · [Handoff](HANDOFF.md). This root index summarizes, not a competing backlog.
 
 | Work | Status |
 |---|---|
 | R0–R5 | Technically integrated |
-| R6 | Open; RV01, RV02, RV03, RV04, RV05 and RV06-A accepted, 77.5% weighted; art concept approved |
+| R6 | Open; RV01, RV02, RV03, RV04, RV05, RV06-A and RV06-B accepted, 85% weighted after archive verification; art concept approved |
 | RV02 archive | P0 transfer verified in PR #23; merged on main; original SHA-256 verified |
 | GAME-P0-01 | Implemented and locally tested on the candidate; Android QA pending |
 | RV06-A | Compact illustrated catalog and direct G01 session; owner fidelity approved |
 | RV02 slice | Complete; owner accepted 2026-12-09; 12/12 exact PNG hashes verified; PR #25 merged |
 | RV03 | Owner accepted 2026-12-09; 28 exact PNGs archived; PR #26 merged |
 | RV04 | Owner accepted 2026-12-09; 20 exact PNGs archived; PR #27 merged |
-| RV05 | Owner accepted 2026-12-09; 48 exact PNGs archived; PR #28 integration pending |
-| RV06-B | Authorized; remaining HUD and menus after PR #28 integration |
+| RV05 | Owner accepted 2026-12-09; 48 exact PNGs archived; PR #28 merged |
+| RV06-B | Owner accepted; [66 original captures](docs/visual-targets/G01/RV06-B/README.md) archived, final CI/integration pending |
 | RV07 | Pending; regression and device optimization |
-| RV08 | Pending; owner, focused independent Copilot, Android and legal gate |
+| RV08 | Pending; reference-first cumulative gallery with all final-source G01/shell captures and historical RV evidence; owner, independent Copilot, Android and legal gates |
 | G01 naming cleanup | Deferred; [Hero Slice → River Raid](docs/RIVER-RAID-VISUAL-REFORMULATION.md#deferred-g01-naming-cleanup--hero-slice--river-raid-owner-request-2026-12-09) |
 | R7 | Deferred; re-evaluate other titles after G01 |
 
@@ -97,3 +102,11 @@ Owner explicitly approved the consolidated [RV04 gallery](https://github.com/pit
 
 ## RV05 animation and effects candidate — 2026-12-09
 RV04 owner-approved PR #27 merged at 5f66023191b09e462285762daf56b6507e387485 after final CI 48437151398 passed; central roadmap PR #30 integrated. RV05 feature feature/g01-rv05-animation-effects starts from main ef6df23a54b6b7a6a0b95559ff8cfaf2f6f3e461. Original four-frame burst atlas (144×36 native, transparent gutters); explicit bank/rotor frame helpers, bounded animated wake and muzzle feedback, differentiated impact/death/bridge effects, cyan checkpoint brackets and refuel markers. Bridge effects clipped to removed span only; existing RV03 sprites, RV04 scenery, model/geometry, shot/FUEL rules, scoring, controls, audio assets, HUD and other games unchanged. Queue cap 12, durations shot .10s/impact .30s/bridge .48s/death .44s/checkpoint .55s, reduced .22s fixed frame/no muzzle/wake/thrust/refuel motion, checkpoint/death clear stale effects; pause prevents advance, no screen flash/shake. Added M3 frame/alpha, timing, lifecycle, queue, reduced-motion tests; 48 actual ordered PNG fixtures planned at 360×640 and 1080×1920, including changed frames, expiry, bridge paired clipping and frozen reduced state. Deterministic fixtures not live-play or continuous video. Same-feature evidence writer; no review branch, public build upload or dependency changes. Consulted GodotPrompter 2d-essentials, animation-system and godot-testing, Awesome Gamedev create-game-assets, Awesome AI-Built Games live catalogue; official stable Godot 4.7.2 matches pin. No external art. New CI and screenshots not yet verified; no local Godot/device/independent review. Approved weight 67.5%; 77.5% only after RV05 owner approval/archive. Next validate exact-head runtime CI and ordered actual frames, correct defects, consolidate review; then owner gate and archive before integration. RV06-B remains separate.
+
+
+## RV06-B HUD and menus production candidate — 2026-12-09
+Owner approved RV05 and explicitly requested completion of RV06-B; approved weight remains 77.5%, 85% after RV06-B acceptance. RV05 PR #28 merged at 2e51e4dbdfc1e2973634b7239eb05103c5a0a4fb; final CI 48440126117 passed. Candidate scope is G01 session UI only: original gold/blue framed HUD inside 64u, full numeric score (no truncation), clear fuel fill/low/refuel and simultaneous low+refuel text and semantic names, 56×48u native pause with visible focus; compact branded native tutorial, pause with current stats, safe-first exit/restart confirmation, result/new best and persistence-error states. Existing RV06-A catalogue/details helpers unchanged; native actions retain 52u minimum and focus loop; no new controls or changes to model, collisions, inputs, FUEL, scoring, storage policy, commerce, audio, art, other games or publication. M3 adds simultaneous state, pause target/name and action focus tests. New branch-specific 66 actual UI PNG fixtures planned (11 states × 3 requested phone dimensions × both PT/EN); native layout, labels, modal focus, target sizes and saved/failed record outcomes checked. Existing 96-capture regression retained. Consulted GodotPrompter godot-ui, hud-system, godot-testing, Awesome Gamedev game-ui-ux, Awesome AI-Built Games live catalogue, official Godot 4.7.2 stable. No new assets/dependencies. New CI, actual new screenshot inspection, physical safe-area/Android and independent review NOT RUN yet. Next verify runtime and native UI CI, inspect actual screenshots and correct any overflow/readability issues, consolidate owner gallery; after owner approval archive originals and merge, then RV07.
+
+
+## RV06-B consolidated visual acceptance candidate — 2026-12-09
+Runtime source 2eb723adce123b989cd031224d864625e2fc63a8 passed [M1–M6 and ARM64 CI](https://github.com/pitinga/game-retro-arcade-mobile/actions/runs/48440912005) and [native UI CI](https://github.com/pitinga/game-retro-arcade-mobile/actions/runs/48440881685). Evidence 2ef9437be6cb0ff82a9cd67ca83541aa1b52f1b3 changes only 66 PNGs plus provenance and SHA-256 manifest. CI verified exact inventory/dimensions and native layout/focus/semantic labels/minimum action targets for all 66 states (11 × 3 sizes × PT/EN), including actual SessionHost and storage success/failure result paths. Independently read back 19 representative PNGs and verified SHA-256, signatures and dimensions; remaining 47 hashes not independently recomputed. Inspected those 19 screenshots (all 11 PT 360×640 states and eight cross-locale/size examples), no visible clipping; 411×890 text has slight pixel scaling consistent with existing presentation. Simultaneous low/refuel uses explicit accessible name and compact visible "+", with no new gameplay. Menus show cancel-first confirmations, true saved best and correct prior best on persistence failure. The original 64u HUD and aspect-preserving field remain; tall screens intentionally retain letterboxing. [Consolidated native gallery](docs/screenshots/review/rv06b/REVIEW.md) ready for owner fidelity decision; RV06-A unchanged. These are deterministic desktop Xvfb UI fixtures with injected score/fuel, not actual Android safe-area, screen reader, dp/touch or physical device certification. Evidence-only bot run 48441019830 ended action_required; runtime CI passed, final exact-head CI required before merge. Owner approval pending, PR #29 draft; approved weight 77.5%, 85% after RV06-B acceptance/archive. Next obtain owner approval, archive exact originals and checksum manifest without duplication, retire capture writer and integrate after CI; then RV07. No new branch, runtime change or publication in this checkpoint.
