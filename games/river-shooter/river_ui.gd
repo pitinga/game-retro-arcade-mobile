@@ -84,3 +84,68 @@ static func difficulty_name(level: String,pt: bool) -> String:
 		"easy": return "Fácil" if pt else "Easy"
 		"hard": return "Difícil" if pt else "Hard"
 	return "Normal"
+
+# RV06-B session-only UI. Do not restyle the approved shared catalogue.
+static func modal_panel(parent: Control,record: bool=false) -> VBoxContainer:
+	var content:=panel(parent)
+	var frame: PanelContainer=content.get_parent() as PanelContainer
+	var style:=ThemeFactory.box(Color("#101d2c"),GOLD if record else Color("#6f8c9a"))
+	style.set_corner_radius_all(8)
+	style.content_margin_left=14
+	style.content_margin_right=14
+	style.content_margin_top=14
+	style.content_margin_bottom=14
+	frame.add_theme_stylebox_override("panel",style)
+	content.add_theme_constant_override("separation",8)
+	return content
+
+static func modal_rule(parent: Control,accent: Color=GOLD) -> void:
+	var line:=ColorRect.new()
+	line.color=accent
+	line.custom_minimum_size.y=2
+	line.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	parent.add_child(line)
+
+static func modal_line(parent: Control,value: String,warning: bool=false) -> Label:
+	var row:=HBoxContainer.new()
+	row.add_theme_constant_override("separation",8)
+	row.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	parent.add_child(row)
+	var marker:=ColorRect.new()
+	marker.color=Color("#f0af86") if warning else Color("#648c9b")
+	marker.custom_minimum_size=Vector2(3,0)
+	marker.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	row.add_child(marker)
+	var copy:=label(row,value,15,TEXT)
+	copy.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	return copy
+
+static func modal_action(parent: Control,caption: String,callback: Callable,primary: bool=false,warning: bool=false) -> Button:
+	var b:=action(parent,caption,callback,primary)
+	var fill:=Color("#f6cf70") if primary else Color("#21384b")
+	var border:=Color("#f7d88f") if primary else (Color("#e7a07e") if warning else Color("#658b9c"))
+	for state: String in ["normal","hover","pressed"]:
+		var shade: Color=fill.lightened(0.08) if state=="hover" else (fill.darkened(0.10) if state=="pressed" else fill)
+		var style:=ThemeFactory.box(shade,border)
+		style.set_corner_radius_all(6)
+		b.add_theme_stylebox_override(state,style)
+	var disabled:=ThemeFactory.box(Color("#293745"),Color("#647582"))
+	b.add_theme_stylebox_override("disabled",disabled)
+	b.add_theme_color_override("font_disabled_color",MUTED)
+	return b
+
+static func style_pause(b: Button) -> void:
+	for state: String in ["normal","hover","pressed","disabled"]:
+		var fill:=Color("#172e41") if state=="normal" else (Color("#28495d") if state=="hover" else Color("#142235"))
+		var style:=ThemeFactory.box(fill,Color("#a6bbc4") if state=="normal" else GOLD)
+		style.set_corner_radius_all(7)
+		style.content_margin_left=0
+		style.content_margin_right=0
+		style.content_margin_top=0
+		style.content_margin_bottom=0
+		b.add_theme_stylebox_override(state,style)
+	for state: String in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]:
+		b.add_theme_color_override(state,TEXT)
+	var focus:=ThemeFactory.box(Color.TRANSPARENT,Color("#78ead0"))
+	focus.set_border_width_all(3)
+	b.add_theme_stylebox_override("focus",focus)

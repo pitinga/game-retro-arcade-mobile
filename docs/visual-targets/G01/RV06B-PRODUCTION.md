@@ -1,0 +1,17 @@
+# RV06-B — native HUD and session menus
+
+RV06-A catalogue and details remain owner-approved and unchanged. RV06-B uses the same approved art direction and native Godot controls.
+
+| State | Candidate contract |
+|---|---|
+| HUD | 64u fixed; score, lives, fuel and pause; low/refuel text and non-interactive semantic labels |
+| Tutorial | Compact original branded preview and five concise control/route instructions |
+| Pause | Current sector/score/lives/fuel; resume/restart/catalogue |
+| Confirmations | Cancel first, restart/exit explicit, no unintended storage changes |
+| Result | Actual score, cause, sector and stored best; new best only after successful persistence |
+| Locales and fit | 360×640, 360×800, 411×890 × PT/EN; 52u actions and 48u pause, modal focus loop |
+
+66 native screenshots expected; runtime CI retains existing 96-capture check. Xvfb fixtures are not physical Android, dp or screen reader certification. No new artwork, controls, mechanics, entitlement or publication.
+
+## RV06-B HUD and menus production candidate — 2026-12-09
+Owner approved RV05 and explicitly requested completion of RV06-B; approved weight remains 77.5%, 85% after RV06-B acceptance. RV05 PR #28 merged at 2e51e4dbdfc1e2973634b7239eb05103c5a0a4fb; final CI 48440126117 passed. Candidate scope is G01 session UI only: original gold/blue framed HUD inside 64u, full numeric score (no truncation), clear fuel fill/low/refuel and simultaneous low+refuel text and semantic names, 56×48u native pause with visible focus; compact branded native tutorial, pause with current stats, safe-first exit/restart confirmation, result/new best and persistence-error states. Existing RV06-A catalogue/details helpers unchanged; native actions retain 52u minimum and focus loop; no new controls or changes to model, collisions, inputs, FUEL, scoring, storage policy, commerce, audio, art, other games or publication. M3 adds simultaneous state, pause target/name and action focus tests. New branch-specific 66 actual UI PNG fixtures planned (11 states × 3 requested phone dimensions × both PT/EN); native layout, labels, modal focus, target sizes and saved/failed record outcomes checked. Existing 96-capture regression retained. Consulted GodotPrompter godot-ui, hud-system, godot-testing, Awesome Gamedev game-ui-ux, Awesome AI-Built Games live catalogue, official Godot 4.7.2 stable. No new assets/dependencies. New CI, actual new screenshot inspection, physical safe-area/Android and independent review NOT RUN yet. Next verify runtime and native UI CI, inspect actual screenshots and correct any overflow/readability issues, consolidate owner gallery; after owner approval archive originals and merge, then RV07.

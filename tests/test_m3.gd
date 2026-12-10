@@ -773,8 +773,17 @@ func test_river_r5() -> void:
 	view._sync_river_hud()
 	check(view.river_hud[0].text=="PONTOS" and view.river_hud[2].text=="COMB. 20%" and view.river_hud[3].accessibility_name=="Combustível baixo","R6 localized semantic HUD")
 	check(view.river_hud[0].visible and view.river_hud[0].mouse_filter==Control.MOUSE_FILTER_IGNORE,"R6 semantic HUD noninteractive")
+	view.river_presentation.fuel_flash=0.20
+	view._sync_river_hud()
+	check(view.river_hud[3].text=="! BAIXO +" and view.river_hud[3].accessibility_name=="Combustível baixo; abastecendo","RV06-B simultaneous low/refuel textual state")
+	view.river_presentation.fuel_flash=0.0
+	view._sync_river_hud()
+	check(view.pause_button.size.y>=48.0*float(view.fitted.scale)-0.01 and view.pause_button.accessibility_name=="Pausar partida","RV06-B pause target and semantic name")
 	view.back()
 	check(view.overlay_kind=="pause" and not view.is_processing(),"R5 Back pauses")
+	var resume: Button=view.overlay.find_child("Action0",true,false)
+	var restart: Button=view.overlay.find_child("Action1",true,false)
+	check(resume!=null and restart!=null and resume.custom_minimum_size.y>=52.0 and resume.get_node_or_null(resume.focus_next)==restart,"RV06-B minimum target and focus order")
 	view._confirm_restart()
 	view.back()
 	check(view.overlay_kind=="pause","R5 restart cancel")

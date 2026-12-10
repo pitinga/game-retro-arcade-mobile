@@ -44,16 +44,28 @@ func _text(c: CanvasItem,p: Vector2,s: String,size: int,color: Color=WHITE) -> v
 	c.draw_string(ThemeDB.fallback_font,p,s,HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
 
 func _score(c: CanvasItem,score: int) -> void:
-	var value: String="%06d"%mini(score,999999)
-	for i in range(value.length()):
-		var glyph: String=DIGITS[int(value.substr(i,1))]
-		for bit in range(15):
-			if glyph.substr(bit,1)=="1":
-				c.draw_rect(Rect2(11.0+i*12.0+float(bit%3)*3.0,29.0+floorf(float(bit)/3.0)*3.0,3,3),GOLD)
-	# Scores beyond six digits retain their true value, using the compact font.
-	if score>999999:
-		c.draw_rect(Rect2(8,27,90,22),INK)
-		_text(c,Vector2(10,44),str(score),13,GOLD)
+	var value: String="%06d"%maxi(score,0)
+	# Preserve original pixel digits at normal scores; fit full values, never truncate.
+	var unit: float=minf(3.0, floorf(82.0/(float(value.length())*4.0-1.0)))
+	if unit>=2.0:
+		for i in range(value.length()):
+			var glyph: String=DIGITS[int(value.substr(i,1))]
+			for bit in range(15):
+				if glyph.substr(bit,1)=="1":
+					var x: float=10.0+float(i*4+bit%3)*unit
+					var y: float=34.0-floorf(5.0*unit/2.0)+floorf(float(bit)/3.0)*unit
+					c.draw_rect(Rect2(x,y+5.0,unit,unit),GOLD)
+	else:
+		var font:=ThemeDB.fallback_font
+		var size: int=15
+		while size>8 and font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>82.0:
+			size-=1
+		if font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x<=82.0:
+			_text(c,Vector2(10,44),value,size,GOLD)
+		else:
+			var middle: int=ceili(value.length()/2.0)
+			_text(c,Vector2(10,34),value.substr(0,middle),12,GOLD)
+			_text(c,Vector2(10,50),value.substr(middle),12,GOLD)
 
 # Explicit source wrapping, anchored to world distance, never wall-clock time.
 func _water_layer(c: CanvasItem,texture: Texture2D,distance: float,period: float) -> void:
@@ -417,21 +429,27 @@ func draw(c: CanvasItem,m: RefCounted,reduced: bool,fx: Array[Dictionary],portug
 
 func _hud(c: CanvasItem,m: RefCounted,_pt: bool,refueling: bool) -> void:
 	c.draw_rect(Rect2(0,0,360,64),INK)
-	c.draw_rect(Rect2(5,5,92,54),Color("#162b3c"))
-	c.draw_rect(Rect2(100,5,86,54),Color("#162b3c"))
-	c.draw_rect(Rect2(189,5,100,54),Color("#162b3c"))
-	for panel: Rect2 in [Rect2(5,5,92,54),Rect2(100,5,86,54),Rect2(189,5,100,54)]:
-		c.draw_rect(Rect2(panel.position,Vector2(panel.size.x,1)),Color("#708d9b"))
-		c.draw_rect(Rect2(panel.position+Vector2(0,panel.size.y-1),Vector2(panel.size.x,1)),Color("#263e4b"))
+	var panels: Array[Rect2]=[Rect2(5,5,92,54),Rect2(100,5,86,54),Rect2(189,5,100,54)]
+	for panel: Rect2 in panels:
+		c.draw_rect(panel,Color("#162b3c"))
+		c.draw_rect(panel,Color("#587987"),false,1)
+		c.draw_rect(Rect2(panel.position+Vector2(1,1),Vector2(panel.size.x-2,1)),Color("#8aa4a8"))
+		c.draw_rect(Rect2(panel.position+Vector2(1,panel.size.y-3),Vector2(panel.size.x-2,2)),Color("#263e4b"))
 	_score(c,m.score)
 	for i in range(mini(m.lives,5)):
-		sprite(c,"plane",Vector2(110+i*15,38),Vector2(12,16),Rect2(100,5,86,54))
-	c.draw_rect(Rect2(194,27,90,18),Color("#384a59"))
+		sprite(c,"plane",Vector2(110+i*15,39),Vector2(12,16),panels[1])
+	c.draw_rect(Rect2(194,25,90,17),Color("#0e1926"))
+	c.draw_rect(Rect2(194,25,90,17),Color("#64818e"),false,1)
 	var amount: float=clampf(float(m.energy)/100.0,0.0,1.0)
-	var color:=Color("#de604c") if m.energy<=25.0 else (Color("#9fdab1") if refueling else GOLD)
-	c.draw_rect(Rect2(196,29,86.0*amount,14),color)
+	var low: bool=m.energy<=25.0
+	var color:=Color("#ff936c") if low else (Color("#9fdab1") if refueling else GOLD)
 	if amount>0.0:
-		c.draw_rect(Rect2(196,29,86.0*amount,2),Color(1.0,1.0,1.0,0.4))
-	for mark in [0.125,0.25,0.375,0.5,0.625,0.75,0.875]:
-		c.draw_line(Vector2(196+86*mark,29),Vector2(196+86*mark,43),INK,1)
+		c.draw_rect(Rect2(196,27,86.0*amount,13),color)
+		c.draw_rect(Rect2(196,27,86.0*amount,2),Color(1.0,1.0,1.0,0.34))
+	for mark: float in [0.125,0.25,0.375,0.5,0.625,0.75,0.875]:
+		c.draw_line(Vector2(196+86*mark,27),Vector2(196+86*mark,40),INK,1)
+	if low:
+		c.draw_rect(panels[2],Color("#f1a27e"),false,1)
+	elif refueling:
+		c.draw_rect(panels[2],Color("#9fdab1"),false,1)
 	c.draw_line(Vector2(0,63),Vector2(360,63),Color("#bbac77"),1)
