@@ -14,6 +14,8 @@
 
 ## Status da RV06-B
 
+**Meta obrigatória: 5/5 de fidelidade artística por painel aplicável.** A avaliação deve comparar a renderização real com R1 e não aceitar divergências relevantes sem autorização. A nota anterior de 4/5 deixou de ser suficiente.
+
 **Correção artística implementada como candidata; CI e inspeção visual pendentes.** Não considerar a galeria aprovada. Os PNGs relativos abaixo são atualizados pelo workflow de evidência após a captura; até lá representam a versão anterior. Consulte [proveniência exata](README.md) e [manifesto](SHA256SUMS) antes de avaliar.
 
 [Auditoria original e critérios](FIDELITY-AUDIT.md) · [Evidência anterior imutável](https://github.com/pitinga/game-retro-arcade-mobile/tree/2ef9437be6cb0ff82a9cd67ca83541aa1b52f1b3/docs/screenshots/review/rv06b). O alvo R1 e o catálogo RV06-A permanecem inalterados. Inventário cumulativo: 224 capturas e 2 referências originais. A nova matriz exige 66/66 capturas reais, PT/EN nas três resoluções, e M1–M6.

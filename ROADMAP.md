@@ -1,5 +1,10 @@
 # Project roadmap
 
+## Mandatory artistic fidelity gate — 5/5
+
+Owner decision (2026-12-09): artistic fidelity must score **5/5** against the approved visual reference for RV06-B and subsequent visual gates. No averaging away deficient panels: composition, proportions, palette, typography, iconography, materials and visual hierarchy must match the approved direction with no material unexplained deviation. Compare actual native Godot renders side by side, not mockups; technical CI is necessary but does not certify art. Preserve gameplay, accessibility and explicitly approved adaptations; any necessary visual departure requires owner approval. Previous explicit approvals remain valid; do not reopen them automatically. A reviewer score is qualitative and does not replace owner acceptance.
+
+
 Current scope: exclusive G01 pilot. [Detailed R0–R7 roadmap](docs/RIVER-RAID-ROADMAP.md) · [Visual production plan RV01–RV08](docs/RIVER-RAID-VISUAL-REFORMULATION.md) · [Binding art target](docs/visual-targets/G01/ART-TARGET-DECISION.md) · [Handoff](HANDOFF.md). This root index summarizes, not a competing backlog.
 
 | Work | Status |

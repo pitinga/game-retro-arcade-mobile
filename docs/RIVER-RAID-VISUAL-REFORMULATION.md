@@ -1,5 +1,10 @@
 # RIVER RΛID — Deep Visual Reformulation (Premium Remaster 2.0)
 
+## Mandatory artistic fidelity gate — 5/5
+
+Owner decision (2026-12-09): artistic fidelity must score **5/5** against the approved visual reference for RV06-B and subsequent visual gates. No averaging away deficient panels: composition, proportions, palette, typography, iconography, materials and visual hierarchy must match the approved direction with no material unexplained deviation. Compare actual native Godot renders side by side, not mockups; technical CI is necessary but does not certify art. Preserve gameplay, accessibility and explicitly approved adaptations; any necessary visual departure requires owner approval. Previous explicit approvals remain valid; do not reopen them automatically. A reviewer score is qualitative and does not replace owner acceptance.
+
+
 **Status:** RV01, RV02, RV03, RV04, RV05 and RV06-A owner accepted (77.5% weighted); RV02–RV05 exact capture archives; RV05 integrated; RV06-B candidate in validation. R6 remains open; R7 deferred. Weights are planning estimates, not measured effort. No final commercial approval or publication.
 
 ## 0. Immutable restart checkpoint

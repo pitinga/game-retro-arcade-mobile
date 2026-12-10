@@ -26,11 +26,13 @@
 
 ## Critérios de correção
 
+**Decisão do proprietário (2026-12-09): fidelidade artística obrigatória de 5/5 em cada painel aplicável**, sem compensar divergências por média. Comparar capturas reais lado a lado com R1; corrigir composição, proporções, paleta, tipografia, iconografia, materiais e hierarquia até não restarem desvios relevantes não autorizados. CI não comprova fidelidade artística; aprovação final permanece com o proprietário.
+
 - Reusar a referência aprovada como alvo obrigatório, não como textura pronta. Criar ícones, ornamentos, bordas, emblemas e ilustrações originais modulares; texto continua nativo, localizável e acessível.
 - Gramática arcade: títulos fortes e contornados, fundo azul-marinho, molduras com profundidade, botão azul para navegação, verde para jogar/rejogar, amarelo para score e celebração, vermelho para alerta/derrota. Sem excesso de efeitos ou flashes; manter contraste e foco visível.
 - Não mudar regras, telas/ações já aprovadas, armazenamento, entitlement, FUEL, controles ou catálogo sem autorização. Preservar cancelamento prioritário, score integral, 64u HUD e alvos 52u/48u.
 - Manter cobertura de todos os 66 estados (11 × 3 formatos × 2 idiomas), ampliar casos se necessário, verificar CI, legibilidade, foco, contraste e fidelidade comparativa com V03/V10/V12–V14. Exibir review cumulativo com R1 primeiro; preservar histórico separado.
-- Avaliação qualitativa: UI/tipografia e fidelidade 2/5 (abaixo da meta de 4/5); legibilidade das amostras inspecionadas 4/5. Não pontuar outras dimensões sem auditoria própria. Não é teste físico de acessibilidade nem revisão independente Copilot.
+- Avaliação qualitativa: UI/tipografia e fidelidade 2/5 (abaixo da meta anterior de 4/5, substituída pela exigência de 5/5 em 2026-12-09); legibilidade das amostras inspecionadas 4/5. Não pontuar outras dimensões sem auditoria própria. Não é teste físico de acessibilidade nem revisão independente Copilot.
 
 ## Métodos e referências
 

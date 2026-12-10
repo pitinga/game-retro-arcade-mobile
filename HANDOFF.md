@@ -1,5 +1,10 @@
 # Project handoff
 
+## Owner fidelity criterion raised to 5/5 — 2026-12-09
+
+Owner decision (2026-12-09): artistic fidelity must score **5/5** against the approved visual reference for RV06-B and subsequent visual gates. No averaging away deficient panels: composition, proportions, palette, typography, iconography, materials and visual hierarchy must match the approved direction with no material unexplained deviation. Compare actual native Godot renders side by side, not mockups; technical CI is necessary but does not certify art. Preserve gameplay, accessibility and explicitly approved adaptations; any necessary visual departure requires owner approval. Previous explicit approvals remain valid; do not reopen them automatically. A reviewer score is qualitative and does not replace owner acceptance. Current branch feature/g01-rv06b-hud-menus, draft PR #29, parent 13022ae1974eaf1dcbf8f4fefb01fa9603f7db5f. Documentation-only decision; no new runtime changes or tests in this checkpoint. Next inspect fresh evidence and exact source CI, correct all material visual deviations, repeat captures and assess each panel at 5/5 before requesting owner acceptance. Approved weight remains 77.5%. Earlier 4/5 references are superseded, not historical score revisions.
+
+
 Read [AGENTS.md](AGENTS.md), [ROADMAP.md](ROADMAP.md), [binding G01 art decision](docs/visual-targets/G01/ART-TARGET-DECISION.md) and [detailed handoff/history](docs/PROJECT_CONTEXT.md). This root file is the current restart entry point; existing detailed context remains at its original path to preserve links and history.
 
 
