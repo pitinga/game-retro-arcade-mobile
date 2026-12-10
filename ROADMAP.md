@@ -11,7 +11,7 @@ Current scope: exclusive G01 pilot. [Detailed R0–R7 roadmap](docs/RIVER-RAID-R
 | RV06-A | Compact illustrated catalog and direct G01 session; owner fidelity approved |
 | RV02 slice | Complete; owner accepted 2026-12-09; 12/12 exact PNG hashes verified; PR #25 merged |
 | RV03 | Owner accepted 2026-12-09; 28 exact PNGs archived; PR #26 merged |
-| RV04–RV05 | RV04 environment candidate implemented; CI/native review pending; RV05 pending |
+| RV04–RV05 | RV04 runtime CI and 20 native captures passed; owner visual approval pending; RV05 pending |
 | RV06-B | Pending; remaining HUD and menus |
 | RV07 | Pending; regression and device optimization |
 | RV08 | Pending; owner, focused independent Copilot, Android and legal gate |
