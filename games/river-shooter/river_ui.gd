@@ -3,6 +3,10 @@ extends RefCounted
 const ThemeFactory=preload("res://app/arcade_theme.gd")
 const Hero=preload("res://assets/river-shooter/card.svg")
 const GOLD:=Color("#ffd46c")
+const TutorialArt=preload("res://assets/river-shooter/ui-tutorial.svg")
+const DefeatArt=preload("res://assets/river-shooter/ui-defeat.svg")
+const RecordArt=preload("res://assets/river-shooter/ui-record.svg")
+const Icons: Dictionary={"play":preload("res://assets/river-shooter/ui-play.svg"),"restart":preload("res://assets/river-shooter/ui-restart.svg"),"exit":preload("res://assets/river-shooter/ui-exit.svg"),"cancel":preload("res://assets/river-shooter/ui-cancel.svg")}
 const TEXT:=Color("#f4f5ed")
 const MUTED:=Color("#b7c9d4")
 const INK:=Color("#101a2b")
@@ -86,11 +90,34 @@ static func difficulty_name(level: String,pt: bool) -> String:
 	return "Normal"
 
 # RV06-B session-only UI. Do not restyle the approved shared catalogue.
+static func menu_art(parent: Control,kind: String) -> TextureRect:
+	var image:=TextureRect.new()
+	image.name="RiverMenuArt"
+	image.texture=TutorialArt if kind=="intro" else (RecordArt if kind=="record" else DefeatArt)
+	image.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	image.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	image.custom_minimum_size.y=112 if kind=="intro" else 104
+	image.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	parent.add_child(image)
+	return image
+
+static func arcade_title(parent: Control,value: String,sz: int,color: Color=GOLD) -> Label:
+	var node:=label(parent,value,sz,color,true)
+	node.add_theme_color_override("font_outline_color",Color("#080f20"))
+	node.add_theme_constant_override("outline_size",5)
+	node.add_theme_color_override("font_shadow_color",Color("#462a18"))
+	node.add_theme_constant_override("shadow_offset_y",2)
+	return node
+
 static func modal_panel(parent: Control,record: bool=false) -> VBoxContainer:
 	var content:=panel(parent)
 	var frame: PanelContainer=content.get_parent() as PanelContainer
-	var style:=ThemeFactory.box(Color("#101d2c"),GOLD if record else Color("#6f8c9a"))
+	var style:=ThemeFactory.box(Color("#0b1b32"),GOLD if record else Color("#80b8e5"))
 	style.set_corner_radius_all(8)
+	style.set_border_width_all(3)
+	style.shadow_color=Color("#050b16")
+	style.shadow_size=5
+	style.shadow_offset=Vector2(0,4)
 	style.content_margin_left=14
 	style.content_margin_right=14
 	style.content_margin_top=14
@@ -120,15 +147,28 @@ static func modal_line(parent: Control,value: String,warning: bool=false) -> Lab
 	copy.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	return copy
 
-static func modal_action(parent: Control,caption: String,callback: Callable,primary: bool=false,warning: bool=false) -> Button:
-	var b:=action(parent,caption,callback,primary)
-	var fill:=Color("#f6cf70") if primary else Color("#21384b")
-	var border:=Color("#f7d88f") if primary else (Color("#e7a07e") if warning else Color("#658b9c"))
+static func modal_action(parent: Control,caption: String,callback: Callable,primary: bool=false,warning: bool=false,icon_key: String="") -> Button:
+	var b:=action(parent,caption,callback,false)
+	var fill:=Color("#216337") if primary else Color("#174b83")
+	var border:=Color("#a9e585") if primary else (Color("#e7a07e") if warning else Color("#a5d5f7"))
+	if Icons.has(icon_key):
+		b.icon=Icons[icon_key]
+		b.add_theme_constant_override("icon_max_width",24)
+		b.add_theme_constant_override("h_separation",10)
 	for state: String in ["normal","hover","pressed"]:
-		var shade: Color=fill.lightened(0.08) if state=="hover" else (fill.darkened(0.10) if state=="pressed" else fill)
+		var shade: Color=fill.lightened(0.12) if state=="hover" else (fill.darkened(0.14) if state=="pressed" else fill)
 		var style:=ThemeFactory.box(shade,border)
-		style.set_corner_radius_all(6)
+		style.set_corner_radius_all(5)
+		style.set_border_width_all(2)
+		style.border_width_bottom=5
+		style.shadow_color=Color("#050c18")
+		style.shadow_size=2
+		style.shadow_offset=Vector2(0,2)
 		b.add_theme_stylebox_override(state,style)
+	for state: String in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]:
+		b.add_theme_color_override(state,TEXT)
+	b.add_theme_color_override("font_outline_color",Color("#081729"))
+	b.add_theme_constant_override("outline_size",3)
 	var disabled:=ThemeFactory.box(Color("#293745"),Color("#647582"))
 	b.add_theme_stylebox_override("disabled",disabled)
 	b.add_theme_color_override("font_disabled_color",MUTED)

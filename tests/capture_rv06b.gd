@@ -19,12 +19,15 @@ func validate_ui(view: Control) -> bool:
 	if is_instance_valid(view.overlay):
 		if not inside(fit,view.overlay.get_global_rect()) or not view.overlay.is_ancestor_of(root.gui_get_focus_owner()):
 			return false
+		var art: TextureRect=view.overlay.find_child("RiverMenuArt",true,false) as TextureRect
+		if view.overlay_kind in ["intro","result"] and (art==null or art.texture==null or not inside(fit,art.get_global_rect())):
+			return false
 		var actions: Array[Node]=view.overlay.find_children("Action*","Button",true,false)
 		if actions.size()<2 or view.pause_button.visible:
 			return false
 		for i in range(actions.size()):
 			var button: Button=actions[i] as Button
-			if button.custom_minimum_size.y<52.0 or button.accessibility_name.is_empty() or not inside(fit,button.get_global_rect()):
+			if button.custom_minimum_size.y<52.0 or button.accessibility_name.is_empty() or button.icon==null or not inside(fit,button.get_global_rect()):
 				return false
 			if button.get_node_or_null(button.focus_next)!=actions[(i+1)%actions.size()]:
 				return false

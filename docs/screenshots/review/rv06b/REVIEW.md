@@ -14,20 +14,9 @@
 
 ## Status da RV06-B
 
-**CI técnica aprovada; auditoria de fidelidade identificou divergências importantes. Aprovação visual do proprietário pendente.**
+**Correção artística implementada como candidata; CI e inspeção visual pendentes.** Não considerar a galeria aprovada. Os PNGs relativos abaixo são atualizados pelo workflow de evidência após a captura; até lá representam a versão anterior. Consulte [proveniência exata](README.md) e [manifesto](SHA256SUMS) antes de avaliar.
 
-[Auditoria comparativa com R1 e correções propostas](FIDELITY-AUDIT.md). O parecer do revisor recomenda corrigir V03, V10, V12, V13 e V14 antes da homologação. Não é reprovação ou aprovação pelo proprietário.
-
-Capturas reais do Godot 4.7.2 em Xvfb, não mockups. As 66 capturas da RV06-B estão embutidas abaixo, seguidas por toda a evidência aprovada RV02–RV05 e pelas capturas históricas de G01 e do shell. Os PNGs originais não foram redimensionados nem duplicados. [Código-fonte 2eb723a](https://github.com/pitinga/game-retro-arcade-mobile/commit/2eb723adce123b989cd031224d864625e2fc63a8) · [Evidência imutável 2ef9437](https://github.com/pitinga/game-retro-arcade-mobile/tree/2ef9437be6cb0ff82a9cd67ca83541aa1b52f1b3/docs/screenshots/review/rv06b) · [Proveniência](README.md) · [SHA-256](SHA256SUMS).
-
-| Validação | Resultado |
-|---|---|
-| M1–M6 / APK ARM64 | [Aprovado](https://github.com/pitinga/game-retro-arcade-mobile/actions/runs/48440912005) |
-| Capturas e testes de layout/foco | [66/66](https://github.com/pitinga/game-retro-arcade-mobile/actions/runs/48440881685) |
-| Idiomas e resoluções | PT e EN; 360×640, 360×800, 411×890 |
-| Integridade | Manifesto 66 PNGs; 19 amostras verificadas independentemente, sem divergências |
-| Aprovação visual | Pendente; correções artísticas recomendadas |
-| Inventário cumulativo | 224 capturas (66 atuais RV06-B + 108 aprovadas RV02–RV05 + 50 históricas G01/shell), além de 2 referências originais |
+[Auditoria original e critérios](FIDELITY-AUDIT.md) · [Evidência anterior imutável](https://github.com/pitinga/game-retro-arcade-mobile/tree/2ef9437be6cb0ff82a9cd67ca83541aa1b52f1b3/docs/screenshots/review/rv06b). O alvo R1 e o catálogo RV06-A permanecem inalterados. Inventário cumulativo: 224 capturas e 2 referências originais. A nova matriz exige 66/66 capturas reais, PT/EN nas três resoluções, e M1–M6.
 
 ## RV06-B — 360×640 — português e inglês
 

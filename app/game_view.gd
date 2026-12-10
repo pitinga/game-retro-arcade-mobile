@@ -201,7 +201,7 @@ func _sync_river_hud() -> void:
 		if label.accessibility_name!=descriptions[i]:
 			label.accessibility_name=descriptions[i]
 		label.visible=overlay_kind.is_empty() and (i!=3 or not state.is_empty())
-	var status_color:=Color("#ffab86") if low else Color("#a9e3c0")
+	var status_color:=Color("#fff0de") if low else Color("#a9e3c0")
 	if river_hud[3].get_theme_color("font_color")!=status_color:
 		river_hud[3].add_theme_color_override("font_color",status_color)
 
@@ -254,13 +254,15 @@ func _river_menu(title: String,lines: Array,actions: Array,art: bool=false,highl
 	add_child(overlay)
 	var panel:=RiverUI.modal_panel(overlay,overlay_kind=="result" and river_result_new)
 	RiverUI.label(panel,display_name,15,RiverUI.GOLD,true)
-	if art:
-		RiverUI.preview(panel,76)
 	RiverUI.modal_rule(panel)
-	var heading:=RiverUI.label(panel,title,23,RiverUI.GOLD if overlay_kind=="result" and river_result_new else RiverUI.TEXT,true)
+	var heading:=RiverUI.arcade_title(panel,title,28,Color("#ff8060") if overlay_kind=="result" and not river_result_new else RiverUI.GOLD)
 	heading.name="RiverMenuHeading"
+	if art:
+		RiverUI.menu_art(panel,"intro")
+	elif overlay_kind=="result":
+		RiverUI.menu_art(panel,"record" if river_result_new else "defeat")
 	if not highlight.is_empty():
-		var metric:=RiverUI.label(panel,highlight,24,RiverUI.GOLD,true)
+		var metric:=RiverUI.arcade_title(panel,highlight,30)
 		metric.name="RiverResultScore"
 	for line: String in lines:
 		RiverUI.modal_line(panel,line,overlay_kind=="confirm")
@@ -268,7 +270,12 @@ func _river_menu(title: String,lines: Array,actions: Array,art: bool=false,highl
 	var buttons: Array[Button]=[]
 	for i in range(actions.size()):
 		var item: Array=actions[i]
-		var b:=RiverUI.modal_action(panel,item[0],item[1],i==0,overlay_kind=="confirm" and i>0)
+		var icon_key: String="play" if i==0 else "exit"
+		if overlay_kind=="pause" and i==1:
+			icon_key="restart"
+		elif overlay_kind=="confirm":
+			icon_key="cancel" if i==0 else ("restart" if item[0]==t("Reiniciar","Restart") else "exit")
+		var b:=RiverUI.modal_action(panel,item[0],item[1],i==0 and overlay_kind in ["intro","result"],overlay_kind=="confirm" and i>0,icon_key)
 		b.name="Action"+str(i)
 		buttons.append(b)
 	pause_button.disabled=true
@@ -285,10 +292,10 @@ func _river_menu(title: String,lines: Array,actions: Array,art: bool=false,highl
 
 func _river_tutorial() -> void:
 	overlay_kind="intro"
-	_river_menu(t("Como jogar","How to play"),[
-		t("PILOTAR · Arraste o dedo para os lados.","STEER · Drag your finger sideways."),
-		t("VELOCIDADE · Arraste para cima ou para baixo.","SPEED · Drag up or down."),
-		t("ATIRAR · Mantenha um dedo no rio.","FIRE · Hold one finger on the river."),
+	_river_menu(t("COMO JOGAR","HOW TO PLAY"),[
+		t("PILOTAR · Arraste para os lados.","STEER · Drag sideways."),
+		t("VELOCIDADE · Arraste para cima/baixo.","SPEED · Drag up/down."),
+		t("ATIRAR · Mantenha o dedo no rio.","FIRE · Hold your finger on the river."),
 		t("FUEL · Freie sobre o posto para abastecer. Continue atirando.","FUEL · Brake over a station to refuel. Keep firing."),
 		t("ROTA · Destrua pontes; evite margens e inimigos.","ROUTE · Destroy bridges; avoid banks and enemies.")
 	],[[t("Jogar","Play"),_resume],[t("Catálogo","Catalogue"),func(): exit_requested.emit()]],true)
@@ -329,7 +336,7 @@ func pause_game() -> void:
 func _on_paused() -> void:
 	overlay_kind="pause"
 	if game_id=="G01":
-		_river_menu(t("Partida pausada","Game paused"),[t("Setor %d · Pontos %d","Sector %d · Score %d")%[model.sector,model.score],t("Vidas %d · Combustível %d%%","Lives %d · Fuel %d%%")%[model.lives,clampi(roundi(model.energy),0,100)]],[[t("Continuar","Resume"),_resume],[t("Reiniciar","Restart"),_confirm_restart],[t("Catálogo","Catalogue"),_confirm_exit]])
+		_river_menu(t("PAUSA","PAUSED"),[t("Setor %d · Pontos %d","Sector %d · Score %d")%[model.sector,model.score],t("Vidas %d · Combustível %d%%","Lives %d · Fuel %d%%")%[model.lives,clampi(roundi(model.energy),0,100)]],[[t("Continuar","Resume"),_resume],[t("Reiniciar","Restart"),_confirm_restart],[t("Catálogo","Catalogue"),_confirm_exit]])
 		return
 	_overlay(t("PAUSA","PAUSED"),[[t("Continuar","Resume"),_resume],[t("Reiniciar","Restart"),_confirm_restart],[t("Catálogo","Catalogue"),_confirm_exit]])
 func _resume() -> void:
@@ -397,7 +404,7 @@ func _on_result(result: Dictionary) -> void:
 		var lines: Array=[cause,t("Setor: %d","Sector: %d")%int(result.get("progress",1)),t("Recorde: %d","Best: %d")%best_score]
 		if not saved:
 			lines.append(t("Não foi possível salvar o recorde.","Could not save the record."))
-		var heading: String=t("NOVO RECORDE!","NEW BEST!") if river_result_new else t("Fim de jogo","Game over")
+		var heading: String=t("NOVO RECORDE!","NEW BEST!") if river_result_new else t("FIM DE JOGO","GAME OVER")
 		_river_menu(heading,lines,[[t("Jogar novamente","Play again"),func(): restart_requested.emit()],[t("Catálogo","Catalogue"),func(): exit_requested.emit()]],false,t("PONTOS  %d","SCORE  %d")%score)
 		return
 	var won: bool=result.get("reason","")=="victory"

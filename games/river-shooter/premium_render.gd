@@ -431,8 +431,9 @@ func _hud(c: CanvasItem,m: RefCounted,_pt: bool,refueling: bool) -> void:
 	c.draw_rect(Rect2(0,0,360,64),INK)
 	var panels: Array[Rect2]=[Rect2(5,5,92,54),Rect2(100,5,86,54),Rect2(189,5,100,54)]
 	for panel: Rect2 in panels:
-		c.draw_rect(panel,Color("#162b3c"))
-		c.draw_rect(panel,Color("#587987"),false,1)
+		c.draw_rect(panel,Color("#10243d"))
+		c.draw_rect(Rect2(panel.position+Vector2(2,2),Vector2(panel.size.x-4,19)),Color("#224668"))
+		c.draw_rect(panel,Color("#729bbb"),false,2)
 		c.draw_rect(Rect2(panel.position+Vector2(1,1),Vector2(panel.size.x-2,1)),Color("#8aa4a8"))
 		c.draw_rect(Rect2(panel.position+Vector2(1,panel.size.y-3),Vector2(panel.size.x-2,2)),Color("#263e4b"))
 	_score(c,m.score)
@@ -442,14 +443,20 @@ func _hud(c: CanvasItem,m: RefCounted,_pt: bool,refueling: bool) -> void:
 	c.draw_rect(Rect2(194,25,90,17),Color("#64818e"),false,1)
 	var amount: float=clampf(float(m.energy)/100.0,0.0,1.0)
 	var low: bool=m.energy<=25.0
-	var color:=Color("#ff936c") if low else (Color("#9fdab1") if refueling else GOLD)
+	var color:=Color("#ff5149") if low else (Color("#9fdab1") if refueling else GOLD)
 	if amount>0.0:
 		c.draw_rect(Rect2(196,27,86.0*amount,13),color)
 		c.draw_rect(Rect2(196,27,86.0*amount,2),Color(1.0,1.0,1.0,0.34))
 	for mark: float in [0.125,0.25,0.375,0.5,0.625,0.75,0.875]:
 		c.draw_line(Vector2(196+86*mark,27),Vector2(196+86*mark,40),INK,1)
 	if low:
-		c.draw_rect(panels[2],Color("#f1a27e"),false,1)
+		c.draw_rect(panels[2],Color("#ff6b51"),false,2)
+		c.draw_rect(Rect2(191,43,96,14),Color("#982b29"))
+		# Compact fuel-pump pictogram, kept inside the HUD; status text remains native.
+		c.draw_rect(Rect2(273,45,6,9),Color("#fff0de"))
+		c.draw_rect(Rect2(274,46,4,3),Color("#982b29"))
+		c.draw_line(Vector2(279,48),Vector2(282,49),Color("#fff0de"),1)
+		c.draw_line(Vector2(282,49),Vector2(282,54),Color("#fff0de"),1)
 	elif refueling:
 		c.draw_rect(panels[2],Color("#9fdab1"),false,1)
 	c.draw_line(Vector2(0,63),Vector2(360,63),Color("#bbac77"),1)
