@@ -14,7 +14,9 @@
 
 ## Status da RV06-B
 
-**Implementação e CI aprovadas; aprovação visual do proprietário pendente.**
+**CI técnica aprovada; auditoria de fidelidade identificou divergências importantes. Aprovação visual do proprietário pendente.**
+
+[Auditoria comparativa com R1 e correções propostas](FIDELITY-AUDIT.md). O parecer do revisor recomenda corrigir V03, V10, V12, V13 e V14 antes da homologação. Não é reprovação ou aprovação pelo proprietário.
 
 Capturas reais do Godot 4.7.2 em Xvfb, não mockups. As 66 capturas da RV06-B estão embutidas abaixo, seguidas por toda a evidência aprovada RV02–RV05 e pelas capturas históricas de G01 e do shell. Os PNGs originais não foram redimensionados nem duplicados. [Código-fonte 2eb723a](https://github.com/pitinga/game-retro-arcade-mobile/commit/2eb723adce123b989cd031224d864625e2fc63a8) · [Evidência imutável 2ef9437](https://github.com/pitinga/game-retro-arcade-mobile/tree/2ef9437be6cb0ff82a9cd67ca83541aa1b52f1b3/docs/screenshots/review/rv06b) · [Proveniência](README.md) · [SHA-256](SHA256SUMS).
 
@@ -24,7 +26,7 @@ Capturas reais do Godot 4.7.2 em Xvfb, não mockups. As 66 capturas da RV06-B es
 | Capturas e testes de layout/foco | [66/66](https://github.com/pitinga/game-retro-arcade-mobile/actions/runs/48440881685) |
 | Idiomas e resoluções | PT e EN; 360×640, 360×800, 411×890 |
 | Integridade | Manifesto 66 PNGs; 19 amostras verificadas independentemente, sem divergências |
-| Aprovação visual | Pendente |
+| Aprovação visual | Pendente; correções artísticas recomendadas |
 | Inventário cumulativo | 224 capturas (66 atuais RV06-B + 108 aprovadas RV02–RV05 + 50 históricas G01/shell), além de 2 referências originais |
 
 ## RV06-B — 360×640 — português e inglês
