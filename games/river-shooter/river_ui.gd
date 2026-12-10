@@ -217,30 +217,6 @@ static func bevel(fill: Color,border: Color) -> StyleBoxTexture:
 		style.set_content_margin(side,8 if side in [SIDE_TOP,SIDE_BOTTOM] else 10)
 	return style
 
-static func fuel_warning(parent: Control) -> Label:
-	var node:=Label.new()
-	node.name="RiverFuelWarning"
-	node.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	node.focus_mode=Control.FOCUS_NONE
-	node.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	node.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
-	node.add_theme_font_size_override("font_size",20)
-	node.add_theme_color_override("font_color",Color.WHITE)
-	node.add_theme_color_override("font_outline_color",Color("#3d0d10"))
-	node.add_theme_constant_override("outline_size",3)
-	node.add_theme_stylebox_override("normal",reference_gloss(Color("#bd1308"),Color("#ffab36")))
-	var icon:=TextureRect.new()
-	icon.texture=preload("res://assets/river-shooter/ui-fuel-warning.svg")
-	icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	icon.position=Vector2(18,14)
-	icon.size=Vector2(34,38)
-	node.add_child(icon)
-	node.hide()
-	parent.add_child(node)
-	return node
-
 # R1-specific presentation: no shared catalogue styles or gameplay ownership.
 static func reference_panel(parent: Control,kind: String) -> VBoxContainer:
 	var frame:=PanelContainer.new()

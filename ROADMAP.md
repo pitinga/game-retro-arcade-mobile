@@ -18,7 +18,7 @@ Current scope: exclusive G01 pilot. [Detailed R0–R7 roadmap](docs/RIVER-RAID-R
 | RV03 | Owner accepted 2026-12-09; 28 exact PNGs archived; PR #26 merged |
 | RV04 | Owner accepted 2026-12-09; 20 exact PNGs archived; PR #27 merged |
 | RV05 | Owner accepted 2026-12-09; 48 exact PNGs archived; PR #28 merged |
-| RV06-B | Technical CI and 66 captures passed; reviewer identified artistic fidelity blockers; correction recommended before owner approval |
+| RV06-B | Prior visual-first CI passed; HUD-only low fuel owner correction pending fresh CI and visual approval |
 | RV07 | Pending; regression and device optimization |
 | RV08 | Pending; reference-first cumulative gallery with all final-source G01/shell captures and historical RV evidence; owner, independent Copilot, Android and legal gates |
 | G01 naming cleanup | Deferred; [Hero Slice → River Raid](docs/RIVER-RAID-VISUAL-REFORMULATION.md#deferred-g01-naming-cleanup--hero-slice--river-raid-owner-request-2026-12-09) |

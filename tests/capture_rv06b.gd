@@ -16,6 +16,9 @@ func validate_ui(view: Control) -> bool:
 	var scale: float=view.fitted.scale
 	if not inside(Rect2(Vector2.ZERO,Vector2(expected_size)),fit) or scale<=0.0:
 		return false
+	if view.find_child("RiverFuelWarning",true,false)!=null:
+		push_error("Low fuel warning must remain within HUD")
+		return false
 	if is_instance_valid(view.overlay):
 		if not inside(fit,view.overlay.get_global_rect()) or not view.overlay.is_ancestor_of(root.gui_get_focus_owner()):
 			push_error("Overlay bounds/focus: rect=%s fit=%s focus=%s" % [view.overlay.get_global_rect(),fit,root.gui_get_focus_owner()])
@@ -25,8 +28,6 @@ func validate_ui(view: Control) -> bool:
 			return false
 		if view.overlay_kind=="intro" and (art.accessibility_name.is_empty() or view.overlay.find_children("*","Label",true,false).size()!=1):
 			push_error("Tutorial must use visual instructions with an accessible description")
-			return false
-		if view.river_warning.visible:
 			return false
 		if view.overlay_kind=="result":
 			var heading: Label=view.overlay.find_child("RiverMenuHeading",true,false) as Label
@@ -51,10 +52,9 @@ func validate_ui(view: Control) -> bool:
 		var top:=Rect2(fit.position,Vector2(fit.size.x,64.0*scale))
 		if not view.pause_button.visible or view.pause_button.size.y<48.0*scale-0.1 or not inside(top,view.pause_button.get_global_rect()):
 			return false
-		var warning: Label=view.river_warning
-		if warning.visible!=(view.model.energy<=25.0) or warning.mouse_filter!=Control.MOUSE_FILTER_IGNORE or warning.focus_mode!=Control.FOCUS_NONE:
-			return false
-		if warning.visible and (warning.accessibility_name.is_empty() or not inside(fit,warning.get_global_rect()) or warning.get_global_rect().position.y<top.end.y):
+		var low: bool=view.model.energy<=25.0
+		var status: Label=view.river_hud[3]
+		if low and (not status.visible or not status.text.begins_with("!") or status.accessibility_name.is_empty()):
 			return false
 		for item: Label in view.river_hud:
 			if item.visible and (not inside(top,item.get_global_rect()) or item.mouse_filter!=Control.MOUSE_FILTER_IGNORE or item.accessibility_name.is_empty()):

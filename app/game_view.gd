@@ -46,7 +46,6 @@ var overlay_kind: String=""
 var river_confirm_from: String="pause"
 var river_result_new: bool=false
 var river_hud: Array[Label]=[]
-var river_warning: Label
 signal exit_requested
 signal restart_requested
 signal completed(result: Dictionary)
@@ -111,7 +110,6 @@ func _ready() -> void:
 			label.add_theme_color_override("font_color",RiverUI.TEXT)
 			add_child(label)
 			river_hud.append(label)
-		river_warning=RiverUI.fuel_warning(self)
 	resized.connect(_layout)
 	_layout()
 	host.start()
@@ -182,9 +180,6 @@ func _layout() -> void:
 		for i in range(4):
 			river_hud[i].position=rect.position+positions[i]*scale
 			river_hud[i].scale=Vector2.ONE*scale
-		river_warning.position=rect.position+Vector2(38,220)*scale
-		river_warning.scale=Vector2.ONE*scale
-		river_warning.size=Vector2(284,66)
 		_sync_river_hud()
 	host.excluded_touch=Rect2(logical_w-64,8,56,48)
 	if is_instance_valid(overlay):
@@ -206,10 +201,6 @@ func _sync_river_hud() -> void:
 		if label.accessibility_name!=descriptions[i]:
 			label.accessibility_name=descriptions[i]
 		label.visible=overlay_kind.is_empty() and (i!=3 or not state.is_empty())
-	if is_instance_valid(river_warning):
-		river_warning.text=t("COMBUSTÍVEL\nBAIXO!","LOW\nFUEL!")
-		river_warning.accessibility_name=descriptions[3]
-		river_warning.visible=overlay_kind.is_empty() and low
 	var status_color:=Color("#fff0de") if low else Color("#a9e3c0")
 	if river_hud[3].get_theme_color("font_color")!=status_color:
 		river_hud[3].add_theme_color_override("font_color",status_color)
