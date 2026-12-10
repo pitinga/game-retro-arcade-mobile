@@ -182,9 +182,9 @@ func _layout() -> void:
 		for i in range(4):
 			river_hud[i].position=rect.position+positions[i]*scale
 			river_hud[i].scale=Vector2.ONE*scale
-		river_warning.position=rect.position+Vector2(84,70)*scale
+		river_warning.position=rect.position+Vector2(38,220)*scale
 		river_warning.scale=Vector2.ONE*scale
-		river_warning.size=Vector2(192,32)
+		river_warning.size=Vector2(284,66)
 		_sync_river_hud()
 	host.excluded_touch=Rect2(logical_w-64,8,56,48)
 	if is_instance_valid(overlay):
@@ -207,7 +207,7 @@ func _sync_river_hud() -> void:
 			label.accessibility_name=descriptions[i]
 		label.visible=overlay_kind.is_empty() and (i!=3 or not state.is_empty())
 	if is_instance_valid(river_warning):
-		river_warning.text=t("!  COMBUSTÍVEL BAIXO","!  LOW FUEL")
+		river_warning.text=t("COMBUSTÍVEL\nBAIXO!","LOW\nFUEL!")
 		river_warning.accessibility_name=descriptions[3]
 		river_warning.visible=overlay_kind.is_empty() and low
 	var status_color:=Color("#fff0de") if low else Color("#a9e3c0")
@@ -261,24 +261,20 @@ func _river_menu(title: String,lines: Array,actions: Array,art: bool=false,highl
 	overlay=VBoxContainer.new()
 	overlay.name="RiverOverlay"
 	add_child(overlay)
-	var panel:=RiverUI.modal_panel(overlay,overlay_kind=="result" and river_result_new)
-	RiverUI.label(panel,display_name,15,RiverUI.GOLD,true)
-	RiverUI.modal_rule(panel)
-	if overlay_kind=="result":
-		RiverUI.menu_art(panel,"record" if river_result_new else "defeat")
-	var heading:=RiverUI.arcade_title(panel,title,32 if overlay_kind!="confirm" else 24,Color("#ffad54") if overlay_kind=="result" and not river_result_new else RiverUI.GOLD)
-	heading.name="RiverMenuHeading"
+	var panel:=RiverUI.reference_panel(overlay,overlay_kind)
 	if art:
-		RiverUI.menu_art(panel,"intro")
-	if not highlight.is_empty():
-		var parts:=highlight.split("  ",false,1)
-		if parts.size()==2:
-			RiverUI.label(panel,parts[0],14,RiverUI.MUTED,true)
-		var metric:=RiverUI.arcade_title(panel,parts[-1],40)
-		metric.name="RiverResultScore"
-	for line: String in lines:
-		RiverUI.modal_line(panel,line,overlay_kind=="confirm",art or overlay_kind=="result")
-	RiverUI.modal_rule(panel,Color("#385468"))
+		RiverUI.reference_heading(panel,title,28)
+		RiverUI.reference_tutorial(panel,t("Arraste para cima\n(acelerar)","Drag up\n(accelerate)"),t("Arraste à esquerda\n(mover)","Drag left\n(move)"),t("Arraste à direita\n(mover)","Drag right\n(move)"),t("Arraste para baixo\n(frear)","Drag down\n(brake)"),t("Dedo na tela = ATIRAR","Finger on screen = FIRE"))
+		for i in range(3,lines.size()):
+			RiverUI.label(panel,lines[i],13,RiverUI.TEXT,true)
+	elif overlay_kind=="result":
+		RiverUI.reference_result(panel,title,highlight,river_result_new)
+		for line: String in lines:
+			RiverUI.label(panel,line,13,RiverUI.MUTED,true)
+	else:
+		RiverUI.reference_heading(panel,title,32 if overlay_kind=="pause" else 24)
+		for line: String in lines:
+			RiverUI.label(panel,line,14,RiverUI.TEXT,true)
 	var buttons: Array[Button]=[]
 	for i in range(actions.size()):
 		var item: Array=actions[i]
@@ -287,7 +283,7 @@ func _river_menu(title: String,lines: Array,actions: Array,art: bool=false,highl
 			icon_key="restart"
 		elif overlay_kind=="confirm":
 			icon_key="cancel" if i==0 else ("restart" if item[0]==t("Reiniciar","Restart") else "exit")
-		var b:=RiverUI.modal_action(panel,item[0],item[1],i==0 and overlay_kind in ["intro","result"],overlay_kind=="confirm" and i>0,icon_key)
+		var b:=RiverUI.reference_action(panel,item[0],item[1],i==0 and overlay_kind in ["intro","result"],overlay_kind=="confirm" and i>0,icon_key)
 		b.name="Action"+str(i)
 		buttons.append(b)
 	pause_button.disabled=true

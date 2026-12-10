@@ -224,11 +224,117 @@ static func fuel_warning(parent: Control) -> Label:
 	node.focus_mode=Control.FOCUS_NONE
 	node.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	node.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
-	node.add_theme_font_size_override("font_size",14)
-	node.add_theme_color_override("font_color",Color("#fff0b9"))
+	node.add_theme_font_size_override("font_size",20)
+	node.add_theme_color_override("font_color",Color.WHITE)
 	node.add_theme_color_override("font_outline_color",Color("#3d0d10"))
 	node.add_theme_constant_override("outline_size",3)
-	node.add_theme_stylebox_override("normal",bevel(Color("#a92325"),Color("#ffb66a")))
+	node.add_theme_stylebox_override("normal",reference_gloss(Color("#bd1308"),Color("#ffab36")))
+	var icon:=TextureRect.new()
+	icon.texture=preload("res://assets/river-shooter/ui-fuel-warning.svg")
+	icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	icon.position=Vector2(18,14)
+	icon.size=Vector2(34,38)
+	node.add_child(icon)
 	node.hide()
 	parent.add_child(node)
 	return node
+
+# R1-specific presentation: no shared catalogue styles or gameplay ownership.
+static func reference_panel(parent: Control,kind: String) -> VBoxContainer:
+	var frame:=PanelContainer.new()
+	var style:=ThemeFactory.box(Color("#061521"),Color("#667c8a") if kind=="pause" else Color("#26394a"))
+	style.set_corner_radius_all(9)
+	style.set_border_width_all(2)
+	for side: int in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:
+		style.set_content_margin(side,14)
+	frame.add_theme_stylebox_override("panel",style)
+	parent.add_child(frame)
+	var content:=VBoxContainer.new()
+	content.add_theme_constant_override("separation",5)
+	frame.add_child(content)
+	return content
+
+static func reference_heading(parent: Control,value: String,sz: int,color: Color=Color("#fff125")) -> Label:
+	var node:=arcade_title(parent,value,sz,color)
+	node.name="RiverMenuHeading"
+	return node
+
+static func reference_caption(parent: Control,value: String,position: Vector2,extent: Vector2,sz: int=13) -> Label:
+	var node:=label(parent,value,sz,Color.WHITE,true)
+	node.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	node.position=position
+	node.size=extent
+	return node
+
+static func reference_tutorial(parent: Control,up: String,left: String,right: String,down: String,fire: String) -> void:
+	var stage:=Control.new()
+	stage.custom_minimum_size=Vector2(284,196)
+	stage.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	parent.add_child(stage)
+	var art:=TextureRect.new()
+	art.name="RiverMenuArt"
+	art.texture=TutorialArt
+	art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	stage.add_child(art)
+	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	reference_caption(stage,up,Vector2(72,0),Vector2(140,43))
+	reference_caption(stage,left,Vector2(0,105),Vector2(85,43),12)
+	reference_caption(stage,right,Vector2(199,105),Vector2(85,43),12)
+	reference_caption(stage,down,Vector2(86,147),Vector2(112,43))
+	var fire_label:=label(parent,fire,15,Color("#fff125"),true)
+	fire_label.name="RiverFireInstruction"
+
+static func reference_result(parent: Control,value: String,highlight: String,record: bool) -> void:
+	var art:=menu_art(parent,"record" if record else "defeat")
+	art.custom_minimum_size.y=126
+	var heading:=reference_heading(parent,value,32,Color("#fff125") if record else Color.WHITE)
+	if not record:
+		heading.add_theme_color_override("font_outline_color",Color("#b32618"))
+	var parts:=highlight.split("  ",false,1)
+	if parts.size()==2:
+		label(parent,parts[0],16,Color.WHITE,true)
+	var score:=arcade_title(parent,"%06d"%int(parts[-1]),40,Color("#fff125"))
+	score.name="RiverResultScore"
+
+static func reference_action(parent: Control,caption: String,callback: Callable,primary: bool,warning: bool,icon_key: String) -> Button:
+	var b:=modal_action(parent,caption,callback,primary,warning,icon_key)
+	b.text=caption.to_upper()
+	b.add_theme_font_size_override("font_size",17)
+	var edge:=Color("#ffe431") if primary else Color("#e1efff")
+	for state: String in ["normal","hover","pressed"]:
+		var fill:=Color("#218b08") if primary else Color("#08479e")
+		if state=="hover":
+			fill=fill.lightened(0.16)
+		elif state=="pressed":
+			fill=fill.darkened(0.23)
+		b.add_theme_stylebox_override(state,reference_gloss(fill,edge))
+	return b
+
+static func reference_gloss(fill: Color,edge: Color) -> StyleBoxTexture:
+	var img:=Image.create_empty(64,52,false,Image.FORMAT_RGBA8)
+	for y in range(52):
+		for x in range(64):
+			var d: int=mini(mini(x,63-x),mini(y,51-y))
+			var corner:=Vector2(maxf(0,8-mini(x,63-x)),maxf(0,8-mini(y,51-y)))
+			var c:=fill.lightened(0.45).lerp(fill.darkened(0.55),float(y)/51.0)
+			if y>21:
+				c=fill.darkened(0.38).lerp(fill.darkened(0.13),float(y-22)/29.0)
+			if d<2:
+				c=edge
+			elif d==2:
+				c=fill.darkened(0.6)
+			elif y==3:
+				c=edge.lightened(0.2)
+			if corner.length()>8.5:
+				c=Color.TRANSPARENT
+			img.set_pixel(x,y,c)
+	var style:=StyleBoxTexture.new()
+	style.texture=ImageTexture.create_from_image(img)
+	for side: int in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:
+		style.set_texture_margin(side,12)
+		style.set_content_margin(side,8 if side in [SIDE_TOP,SIDE_BOTTOM] else 12)
+	return style
