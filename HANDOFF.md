@@ -1,5 +1,8 @@
 # Project handoff
 
+## RV06-B CI repair candidate (2026-12-09)
+Exact source 8af4dac: M6 PR CI 48455723565 passed; visual run 48455716975 failed at first 360x640 PT tutorial bounds/focus assertion (capture_rv06b.gd:66). Expanded native directional caption bounds, especially Portuguese side labels, and added specific label/overlay failure diagnostics without relaxing any assertions. Cause is inferred from source; exact failed predicate was not logged. No local Godot runtime validation; new exact-head CI and 66 captures pending. Preserve R1, 5/5 art gate, draft PR #29, approved 77.5%, no owner acceptance. Next inspect new run and diagnose any remaining assertion before visual review.
+
 ## RV06-B R1 reconstruction (2026-12-09)
 Owner explicitly abandoned incremental refinement of V03/V10/V12/V13/V14; reconstruct directly from R1. Inspected exact R1 image in this cycle. Rebuilt the tutorial as a localized native directional diagram, warning as red gloss panel with fuel-pump icon in playfield, pause/results as dedicated dark R1 composition with glossy blue/green buttons, and original SVG defeat explosion and record award art. Preserved PT/EN, all callbacks, focus, cancel-first, record persistence, HUD dimensions and previously approved direct-start flow; Options is not reinstated because not approved. Make a Game code skill consulted; no external builder. Current screenshots are stale until workflow runs; no local Godot runtime or visual score yet. Next exact-head CI, 66 captures, side-by-side artistic comparison and 5/5 per panel. Approved progress 77.5%, draft PR #29, physical Android unverified. No owner acceptance.
 

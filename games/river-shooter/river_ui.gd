@@ -281,10 +281,10 @@ static func reference_tutorial(parent: Control,up: String,left: String,right: St
 	art.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	stage.add_child(art)
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	reference_caption(stage,up,Vector2(72,0),Vector2(140,43))
-	reference_caption(stage,left,Vector2(0,105),Vector2(85,43),12)
-	reference_caption(stage,right,Vector2(199,105),Vector2(85,43),12)
-	reference_caption(stage,down,Vector2(86,147),Vector2(112,43))
+	reference_caption(stage,up,Vector2(72,0),Vector2(140,52))
+	reference_caption(stage,left,Vector2(0,94),Vector2(96,60),12)
+	reference_caption(stage,right,Vector2(188,94),Vector2(96,60),12)
+	reference_caption(stage,down,Vector2(86,143),Vector2(112,53))
 	var fire_label:=label(parent,fire,15,Color("#fff125"),true)
 	fire_label.name="RiverFireInstruction"
 

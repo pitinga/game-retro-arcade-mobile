@@ -18,6 +18,7 @@ func validate_ui(view: Control) -> bool:
 		return false
 	if is_instance_valid(view.overlay):
 		if not inside(fit,view.overlay.get_global_rect()) or not view.overlay.is_ancestor_of(root.gui_get_focus_owner()):
+			push_error("Overlay bounds/focus: rect=%s fit=%s focus=%s" % [view.overlay.get_global_rect(),fit,root.gui_get_focus_owner()])
 			return false
 		var art: TextureRect=view.overlay.find_child("RiverMenuArt",true,false) as TextureRect
 		if view.overlay_kind in ["intro","result"] and (art==null or art.texture==null or not inside(fit,art.get_global_rect())):
@@ -41,6 +42,7 @@ func validate_ui(view: Control) -> bool:
 		for item: Node in view.overlay.find_children("*","Label",true,false):
 			var label: Label=item as Label
 			if not inside(fit,label.get_global_rect()) or label.get_combined_minimum_size().y>label.size.y+1.0:
+				push_error("Label bounds: %s rect=%s minimum=%s fit=%s" % [label.text,label.get_global_rect(),label.get_combined_minimum_size(),fit])
 				return false
 	else:
 		var top:=Rect2(fit.position,Vector2(fit.size.x,64.0*scale))
