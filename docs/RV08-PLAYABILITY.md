@@ -31,3 +31,7 @@ Continuous live-play evidence across bridges plus owner playtest of installable 
 ## Planning references actually consulted
 
 GodotPrompter 2d-essentials and godot-testing; Awesome Gamedev Agent Skills level-design (measure, test traversal, pace, dress last); Awesome AI-Built Games game-discovery and current upstream README (ClaudeSpace and Oyster Arcade catalog descriptions only, not played or reused). Existing Godot 4.7.2 pin unchanged, no dependencies added. No runtime implementation, engine tests or APK build in this checkpoint.
+
+## Original gameplay benchmark
+
+See [Atari 2600 benchmark](RV08-ATARI-BENCHMARK.md): source-derived normalized speed, geometry, proportions and encounter density. Use as a measurable reference, not an exact clone or a substitute for owner playtest. No implementation values approved yet.
