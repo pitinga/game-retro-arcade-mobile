@@ -22,6 +22,13 @@ func validate_ui(view: Control) -> bool:
 		var art: TextureRect=view.overlay.find_child("RiverMenuArt",true,false) as TextureRect
 		if view.overlay_kind in ["intro","result"] and (art==null or art.texture==null or not inside(fit,art.get_global_rect())):
 			return false
+		if view.river_warning.visible:
+			return false
+		if view.overlay_kind=="result":
+			var heading: Label=view.overlay.find_child("RiverMenuHeading",true,false) as Label
+			var score: Label=view.overlay.find_child("RiverResultScore",true,false) as Label
+			if heading==null or score==null or art.get_global_rect().end.y>heading.get_global_rect().position.y+1.0 or score.get_theme_font_size("font_size")<36:
+				return false
 		var actions: Array[Node]=view.overlay.find_children("Action*","Button",true,false)
 		if actions.size()<2 or view.pause_button.visible:
 			return false
@@ -38,6 +45,11 @@ func validate_ui(view: Control) -> bool:
 	else:
 		var top:=Rect2(fit.position,Vector2(fit.size.x,64.0*scale))
 		if not view.pause_button.visible or view.pause_button.size.y<48.0*scale-0.1 or not inside(top,view.pause_button.get_global_rect()):
+			return false
+		var warning: Label=view.river_warning
+		if warning.visible!=(view.model.energy<=25.0) or warning.mouse_filter!=Control.MOUSE_FILTER_IGNORE or warning.focus_mode!=Control.FOCUS_NONE:
+			return false
+		if warning.visible and (warning.accessibility_name.is_empty() or not inside(fit,warning.get_global_rect()) or warning.get_global_rect().position.y<top.end.y):
 			return false
 		for item: Label in view.river_hud:
 			if item.visible and (not inside(top,item.get_global_rect()) or item.mouse_filter!=Control.MOUSE_FILTER_IGNORE or item.accessibility_name.is_empty()):

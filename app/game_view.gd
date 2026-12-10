@@ -46,6 +46,7 @@ var overlay_kind: String=""
 var river_confirm_from: String="pause"
 var river_result_new: bool=false
 var river_hud: Array[Label]=[]
+var river_warning: Label
 signal exit_requested
 signal restart_requested
 signal completed(result: Dictionary)
@@ -110,6 +111,7 @@ func _ready() -> void:
 			label.add_theme_color_override("font_color",RiverUI.TEXT)
 			add_child(label)
 			river_hud.append(label)
+		river_warning=RiverUI.fuel_warning(self)
 	resized.connect(_layout)
 	_layout()
 	host.start()
@@ -180,6 +182,9 @@ func _layout() -> void:
 		for i in range(4):
 			river_hud[i].position=rect.position+positions[i]*scale
 			river_hud[i].scale=Vector2.ONE*scale
+		river_warning.position=rect.position+Vector2(84,70)*scale
+		river_warning.scale=Vector2.ONE*scale
+		river_warning.size=Vector2(192,32)
 		_sync_river_hud()
 	host.excluded_touch=Rect2(logical_w-64,8,56,48)
 	if is_instance_valid(overlay):
@@ -201,6 +206,10 @@ func _sync_river_hud() -> void:
 		if label.accessibility_name!=descriptions[i]:
 			label.accessibility_name=descriptions[i]
 		label.visible=overlay_kind.is_empty() and (i!=3 or not state.is_empty())
+	if is_instance_valid(river_warning):
+		river_warning.text=t("!  COMBUSTÍVEL BAIXO","!  LOW FUEL")
+		river_warning.accessibility_name=descriptions[3]
+		river_warning.visible=overlay_kind.is_empty() and low
 	var status_color:=Color("#fff0de") if low else Color("#a9e3c0")
 	if river_hud[3].get_theme_color("font_color")!=status_color:
 		river_hud[3].add_theme_color_override("font_color",status_color)
@@ -255,17 +264,20 @@ func _river_menu(title: String,lines: Array,actions: Array,art: bool=false,highl
 	var panel:=RiverUI.modal_panel(overlay,overlay_kind=="result" and river_result_new)
 	RiverUI.label(panel,display_name,15,RiverUI.GOLD,true)
 	RiverUI.modal_rule(panel)
-	var heading:=RiverUI.arcade_title(panel,title,28,Color("#ff8060") if overlay_kind=="result" and not river_result_new else RiverUI.GOLD)
+	if overlay_kind=="result":
+		RiverUI.menu_art(panel,"record" if river_result_new else "defeat")
+	var heading:=RiverUI.arcade_title(panel,title,32 if overlay_kind!="confirm" else 24,Color("#ffad54") if overlay_kind=="result" and not river_result_new else RiverUI.GOLD)
 	heading.name="RiverMenuHeading"
 	if art:
 		RiverUI.menu_art(panel,"intro")
-	elif overlay_kind=="result":
-		RiverUI.menu_art(panel,"record" if river_result_new else "defeat")
 	if not highlight.is_empty():
-		var metric:=RiverUI.arcade_title(panel,highlight,30)
+		var parts:=highlight.split("  ",false,1)
+		if parts.size()==2:
+			RiverUI.label(panel,parts[0],14,RiverUI.MUTED,true)
+		var metric:=RiverUI.arcade_title(panel,parts[-1],40)
 		metric.name="RiverResultScore"
 	for line: String in lines:
-		RiverUI.modal_line(panel,line,overlay_kind=="confirm")
+		RiverUI.modal_line(panel,line,overlay_kind=="confirm",art or overlay_kind=="result")
 	RiverUI.modal_rule(panel,Color("#385468"))
 	var buttons: Array[Button]=[]
 	for i in range(actions.size()):

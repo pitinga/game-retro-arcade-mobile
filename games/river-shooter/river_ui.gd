@@ -96,13 +96,17 @@ static func menu_art(parent: Control,kind: String) -> TextureRect:
 	image.texture=TutorialArt if kind=="intro" else (RecordArt if kind=="record" else DefeatArt)
 	image.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	image.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	image.custom_minimum_size.y=112 if kind=="intro" else 104
+	image.custom_minimum_size.y=112 if kind=="intro" else 128
 	image.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	parent.add_child(image)
 	return image
 
 static func arcade_title(parent: Control,value: String,sz: int,color: Color=GOLD) -> Label:
 	var node:=label(parent,value,sz,color,true)
+	var heavy:=FontVariation.new()
+	heavy.base_font=node.get_theme_font("font")
+	heavy.variation_embolden=1.1
+	node.add_theme_font_override("font",heavy)
 	node.add_theme_color_override("font_outline_color",Color("#080f20"))
 	node.add_theme_constant_override("outline_size",5)
 	node.add_theme_color_override("font_shadow_color",Color("#462a18"))
@@ -133,7 +137,7 @@ static func modal_rule(parent: Control,accent: Color=GOLD) -> void:
 	line.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	parent.add_child(line)
 
-static func modal_line(parent: Control,value: String,warning: bool=false) -> Label:
+static func modal_line(parent: Control,value: String,warning: bool=false,compact: bool=false) -> Label:
 	var row:=HBoxContainer.new()
 	row.add_theme_constant_override("separation",8)
 	row.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -143,7 +147,7 @@ static func modal_line(parent: Control,value: String,warning: bool=false) -> Lab
 	marker.custom_minimum_size=Vector2(3,0)
 	marker.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	row.add_child(marker)
-	var copy:=label(row,value,15,TEXT)
+	var copy:=label(row,value,14 if compact else 15,TEXT)
 	copy.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	return copy
 
@@ -157,16 +161,14 @@ static func modal_action(parent: Control,caption: String,callback: Callable,prim
 		b.add_theme_constant_override("h_separation",10)
 	for state: String in ["normal","hover","pressed"]:
 		var shade: Color=fill.lightened(0.12) if state=="hover" else (fill.darkened(0.14) if state=="pressed" else fill)
-		var style:=ThemeFactory.box(shade,border)
-		style.set_corner_radius_all(5)
-		style.set_border_width_all(2)
-		style.border_width_bottom=5
-		style.shadow_color=Color("#050c18")
-		style.shadow_size=2
-		style.shadow_offset=Vector2(0,2)
+		var style:=bevel(shade,border)
 		b.add_theme_stylebox_override(state,style)
 	for state: String in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]:
 		b.add_theme_color_override(state,TEXT)
+	var heavy:=FontVariation.new()
+	heavy.base_font=b.get_theme_font("font")
+	heavy.variation_embolden=0.65
+	b.add_theme_font_override("font",heavy)
 	b.add_theme_color_override("font_outline_color",Color("#081729"))
 	b.add_theme_constant_override("outline_size",3)
 	var disabled:=ThemeFactory.box(Color("#293745"),Color("#647582"))
@@ -189,3 +191,44 @@ static func style_pause(b: Button) -> void:
 	var focus:=ThemeFactory.box(Color.TRANSPARENT,Color("#78ead0"))
 	focus.set_border_width_all(3)
 	b.add_theme_stylebox_override("focus",focus)
+
+# Nine-slice gradient keeps the original button bounds and native focus overlay.
+static func bevel(fill: Color,border: Color) -> StyleBoxTexture:
+	var img:=Image.create_empty(24,24,false,Image.FORMAT_RGBA8)
+	for y in range(24):
+		for x in range(24):
+			var edge: int=mini(mini(x,23-x),mini(y,23-y))
+			var color: Color=fill.lightened(0.30).lerp(fill.darkened(0.32),float(y)/23.0)
+			if edge==0:
+				color=border.darkened(0.48)
+			elif edge==1:
+				color=border if y<20 else border.darkened(0.32)
+			elif y==2:
+				color=border.lightened(0.15)
+			elif y>=20:
+				color=fill.darkened(0.48)
+			if (x<2 or x>21) and (y<2 or y>21):
+				color=Color.TRANSPARENT
+			img.set_pixel(x,y,color)
+	var style:=StyleBoxTexture.new()
+	style.texture=ImageTexture.create_from_image(img)
+	for side: int in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:
+		style.set_texture_margin(side,4)
+		style.set_content_margin(side,8 if side in [SIDE_TOP,SIDE_BOTTOM] else 10)
+	return style
+
+static func fuel_warning(parent: Control) -> Label:
+	var node:=Label.new()
+	node.name="RiverFuelWarning"
+	node.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	node.focus_mode=Control.FOCUS_NONE
+	node.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	node.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	node.add_theme_font_size_override("font_size",14)
+	node.add_theme_color_override("font_color",Color("#fff0b9"))
+	node.add_theme_color_override("font_outline_color",Color("#3d0d10"))
+	node.add_theme_constant_override("outline_size",3)
+	node.add_theme_stylebox_override("normal",bevel(Color("#a92325"),Color("#ffb66a")))
+	node.hide()
+	parent.add_child(node)
+	return node
