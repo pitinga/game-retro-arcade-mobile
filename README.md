@@ -1,6 +1,6 @@
 # game-retro-arcade-mobile
 
-Coletânea mobile de 10 arcades originais inspirados em mecânicas clássicas. FREE: três jogos completos com publicidade somente entre partidas. PRO: compra única, dez jogos e nenhuma publicidade.
+Coletânea mobile de até 10 arcades com reimplementação fiel da jogabilidade clássica e apresentação audiovisual moderna e própria. A seleção será reavaliada se não houver código/desassemblagem ou documentação técnica suficiente para validar a fidelidade. FREE: três jogos completos com publicidade somente entre partidas. PRO: compra única, dez jogos e nenhuma publicidade.
 
 **Status:** baseline M0–M6 integrada; RIVER RΛID piloto exclusivo. R0 documentado, R1 aprovado; R2 integrado após CI aprovada; R3 integrado após CI aprovada; R4 Premium Remaster integrado; R5 interface integrada; R6 em homologação — reformulação visual profunda planejada, RV01 concluído; meta consolidada aprovada; RV02 arquivamento integrado na PR #23; catálogo RV06-A aprovado e FUEL indestrutível implementado; RV02 aprovada pelo proprietário, 12 capturas verificadas; RV02, RV03 e RV04 aprovadas e integradas; RV05 aprovada; RV06-B em validação; Android físico pendente.
 
@@ -18,6 +18,16 @@ Coletânea mobile de 10 arcades originais inspirados em mecânicas clássicas. F
 ## Desenvolvimento atual — RIVER RΛID
 
 Piloto exclusivo G01, direção Premium Remaster (03). [Especificação visual](docs/RIVER-RAID-VISUAL.md) · [Planejamento](docs/RIVER-RAID-ROADMAP.md). R1 visual aprovado; R2 e R3 integrados após CI. R4 acrescentou arte modular original e áudio; R5 implementa a interface completa do piloto. Revisões independentes Copilot, aprovação visual e Android físico obrigatórias no R6. Os demais nove títulos serão reavaliados após homologação do piloto.
+
+## Referências originais — River Raid (Atari 2600, 1982)
+
+- [Manual original em HTML](https://atariage.com/manual_html_page.php?SoftwareLabelID=409)
+- [Manual em PDF — página de download](https://www.oldgames.sk/en/game/river-raid/download/4808)
+- [Código Assembly desassemblado e comentado — versão imutável](https://github.com/johnidm/asm-atari-2600/blob/6ac91715a4a837987f545c6172489dd6a96849a3/riverraid.asm)
+- [Arquivo Assembly bruto](https://raw.githubusercontent.com/johnidm/asm-atari-2600/6ac91715a4a837987f545c6172489dd6a96849a3/riverraid.asm)
+- [Benchmark](docs/RV08-ATARI-BENCHMARK.md) · [Referências e viabilidade](docs/RV08-ATARI-REFERENCES.md)
+
+Protótipo isolado em `prototypes/g01-classic`: campo de TV 4:3 central em paisagem 16:9, controles laterais. É uma reconstrução comportamental independente, não tradução literal de Assembly nem uso de ROM/arte original. APK de homologação privada; demais jogos e aplicativo atual preservados.
 
 ## Próxima etapa (marcos anteriores)
 Revisão da baseline e implementação da infraestrutura compartilhada e do G03 (Prism Break) como primeiro vertical slice. Cada PR de jogo deve referenciar os IDs de requisitos e critérios de aceitação do GDD.
