@@ -6,12 +6,12 @@ func check(ok: bool, message: String) -> void:
 		failures += 1
 		push_error(message)
 func _initialize() -> void:
-	var m = Model.new()
+	var m: Model = Model.new()
 	m.reset(1982)
 	check(m.blocks.size() <= 12, "initial bounded buffer")
 	check(is_equal_approx(m.lane_width(100.0),72.0),"early channel")
 	check(is_equal_approx(m.lane_width(496.0),32.0),"bridge width")
-	var reference = Model.new()
+	var reference: Model = Model.new()
 	reference.reset(1982)
 	check(m.make_block(12)==reference.make_block(12),"seeded block")
 	# Real collision and projectile progression at the seam; synthetic setup, not a played route.
@@ -21,8 +21,8 @@ func _initialize() -> void:
 	m.ensure_buffer()
 	var bridge_id := 15
 	check(m.blocks.has(bridge_id),"bridge buffered ahead")
-	var before := m.distance
-	var old_tick := m.tick
+	var before: float = m.distance
+	var old_tick: int = m.tick
 	for i in range(50):
 		m.step(0.0,0.0,true)
 		check(m.distance > before,"monotonic successful crossing")
@@ -36,7 +36,7 @@ func _initialize() -> void:
 	check(m.blocks.size()<=12,"bounded crossing buffer")
 	# Equal fixed-step inputs over varying outer-frame schedules.
 	for fps in [30,60,120]:
-		var n=Model.new()
+		var n: Model = Model.new()
 		n.reset(1982)
 		var acc:=0.0
 		for i in range(fps*2):
