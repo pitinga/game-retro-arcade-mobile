@@ -1,5 +1,8 @@
 # Project handoff
 
+## G01 classic Android export configuration
+Corrected source 21ca7cf passed standalone CI 48680089434; private run 48680104938 independently passed import, G01 PORT failures: 0 and headless smoke but Android export failed with explicit ETC2/ASTC texture compression required. Enable textures/vram_compression/import_etc2_astc=true in isolated project, identical to existing root project. No gameplay change. Repin private build to new exact head, validate artifact before declaring APK ready. No device or parity approval.
+
 ## G01 classic prototype CI type repair
 Initial exact-head CI 48679864260 failed in test script before assertions: untyped model property inference for before/old_tick. Explicit Model and scalar types added to test and screen; no behavioral change. Private build request must be repinned to this corrected head. Next verify prototype CI, then private export and artifact. Do not report APK until verified.
 
