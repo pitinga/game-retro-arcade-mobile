@@ -35,3 +35,7 @@ GodotPrompter 2d-essentials and godot-testing; Awesome Gamedev Agent Skills leve
 ## Original gameplay benchmark
 
 See [Atari 2600 benchmark](RV08-ATARI-BENCHMARK.md): source-derived normalized speed, geometry, proportions and encounter density. Use as a measurable reference, not an exact clone or a substitute for owner playtest. No implementation values approved yet.
+
+## Orientation and faithful gameplay feasibility — open decision
+
+Owner raised landscape as a possible collection-wide standard, not approval. Compare controlled G01 4:3 classic landscape, adapted 16:9 landscape, and corrected 9:16 portrait at the same simulation state; keep other titles unchanged until pilot acceptance. [Historical references and experiment plan](RV08-ATARI-REFERENCES.md). Preserve original art/brand and current owner gameplay exceptions; no literal source translation, no copied manual/ROM/code, no distribution permission inferred.
