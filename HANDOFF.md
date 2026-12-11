@@ -1,5 +1,8 @@
 # Project handoff
 
+## G01 classic APK available — first owner playtest
+Private CI completed successfully on the exact standalone candidate source f2bc01277722504735d34b2a203dd77b42e67063. Import, model regression (G01 PORT failures: 0), headless smoke, Android export, signature/package/ARM64 and permission checks, checksum and artifact upload passed. Artifact verified in private game-mobile-builds; private artifact details remain there. Isolated debug package com.pitinga.retroarcademobile.g01classicqa; landscape classic panel, lateral touch controls; extract ZIP and install g01-classic-qa.apk. No production app replacement or release. APK corresponds to immutable source above, not subsequent documentation-only commits; repin any future build request. Both feature PRs remain open. Next owner physical Android playtest (control comfort, continuous bridge flight, pace, scale, fuel); exact Atari parity, visual/audio polish and collection orientation still unapproved.
+
 ## G01 classic Android export configuration
 Corrected source 21ca7cf passed standalone CI 48680089434; private run 48680104938 independently passed import, G01 PORT failures: 0 and headless smoke but Android export failed with explicit ETC2/ASTC texture compression required. Enable textures/vram_compression/import_etc2_astc=true in isolated project, identical to existing root project. No gameplay change. Repin private build to new exact head, validate artifact before declaring APK ready. No device or parity approval.
 
